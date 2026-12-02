@@ -5,15 +5,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-from src.config import APP_NAME, RELEASE_REPOSITORY_NAME
-from src.utils.logging import init_logging, logger
-from src.utils.paths import (
+from src.core.config import APP_NAME, RELEASE_REPOSITORY_NAME
+from src.core.logging import init_logging, logger
+from src.core.paths import (
     get_project_dir_path,
     get_pyproject_file_path,
     get_releases_file_path,
     get_uv_lock_file_path,
 )
-from src.utils.releases import (
+from src.core.releases import (
     append_release_entry,
     calculate_file_sha256,
     compress_paths,
@@ -24,7 +24,7 @@ from src.utils.releases import (
     update_pyproject_version,
     write_release_metadata,
 )
-from src.utils.tmp import get_tmp_file_path
+from src.core.tmp import get_tmp_file_path
 
 # --------------------------------------------------------------------------------------------------
 # Constants
@@ -118,7 +118,7 @@ def validate_release_repository() -> None:
     if result.returncode != 0:
         raise RuntimeError(
             f"Release repository {RELEASE_REPOSITORY_NAME} is unavailable. "
-            "Create it or update src/config.py before publishing."
+            "Create it or update src/core/config.py before publishing."
         )
 # --------------------------------------------------------------------------------------------------
 def ask_update_type() -> str:
@@ -223,4 +223,4 @@ def has_staged_changes(project_dir_path: Path) -> bool:
 # Entrypoint
 # --------------------------------------------------------------------------------------------------
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

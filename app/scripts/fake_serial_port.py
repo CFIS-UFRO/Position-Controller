@@ -3,33 +3,34 @@
 import json
 import os
 import signal
+import sys
 from pathlib import Path
 
-from src.utils.logging import init_logging, logger
-from src.utils.paths import get_fake_serial_ports_dir_path
+from src.core.logging import init_logging, logger
+from src.core.paths import get_fake_serial_ports_dir_path
 
 # --------------------------------------------------------------------------------------------------
 # Fake serial port
 # --------------------------------------------------------------------------------------------------
 def create_fake_serial_port() -> tuple[int, int, str]:
-    """Create a raw pseudo-terminal and return its file descriptors and device path."""
+    """Create a raw pseudo-terminal and return its file descriptors and device port."""
     import pty
     import tty
 
     master_file_descriptor, slave_file_descriptor = pty.openpty()
     tty.setraw(slave_file_descriptor)
-    device = os.ttyname(slave_file_descriptor)
-    return master_file_descriptor, slave_file_descriptor, device
+    device_port = os.ttyname(slave_file_descriptor)
+    return master_file_descriptor, slave_file_descriptor, device_port
 # --------------------------------------------------------------------------------------------------
-def register_fake_serial_port(device: str) -> Path:
+def register_fake_serial_port(device_port: str) -> Path:
     """Register a fake serial port for discovery by the application."""
     registration_dir_path = get_fake_serial_ports_dir_path()
     registration_dir_path.mkdir(parents=True, exist_ok=True)
     registration_file_path = registration_dir_path / f"{os.getpid()}.json"
     registration = {
         "pid": os.getpid(),
-        "device": device,
-        "description": "Fake serial port",
+        "device_port": device_port,
+        "device_name": "Fake serial port",
     }
     registration_file_path.write_text(
         f"{json.dumps(registration, indent=2)}\n",
@@ -64,10 +65,10 @@ def main() -> int:
     slave_file_descriptor = -1
     registration_file_path: Path | None = None
     try:
-        master_file_descriptor, slave_file_descriptor, device = create_fake_serial_port()
-        registration_file_path = register_fake_serial_port(device)
+        master_file_descriptor, slave_file_descriptor, device_port = create_fake_serial_port()
+        registration_file_path = register_fake_serial_port(device_port)
         signal.signal(signal.SIGTERM, request_shutdown)
-        logger.info(f"Fake serial port connected: {device}")
+        logger.info(f"Fake serial port connected: {device_port}")
         logger.info("Bytes received on this port will be logged and echoed unchanged.")
         logger.info("Press Ctrl+C to disconnect.")
         echo_serial_traffic(master_file_descriptor)
@@ -86,4 +87,4 @@ def main() -> int:
 # Entrypoint
 # --------------------------------------------------------------------------------------------------
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

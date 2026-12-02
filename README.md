@@ -52,6 +52,11 @@ cd /path/to/Position-Controller/app
 uv run python main.py
 ```
 
+### Code structure
+
+`app/src/core` contains GUI-independent Python code.
+`app/src/gui` contains the PySide6 interface.
+
 ### Fake serial port
 
 This development helper simulates a serial device so you can test port discovery and communication
