@@ -46,19 +46,12 @@ class MainWindow(QMainWindow):
         self._release_update_window = ReleaseUpdateWindow(self._restart, self)
         self._serial_port_monitor = serial_port_monitor
         self._gcode_controller = gcode_controller
-        # Read the ports before subscribing, so later changes arrive as events after these
-        initial_serial_ports = serial_port_monitor.serial_ports
-        self._serial_port_monitor_signals = SerialPortMonitorSignals(serial_port_monitor, self)
         # Shortcuts
         self._shortcuts: list[QShortcut] = []
         # Window metadata and initial layout
         self.setWindowTitle(APP_NAME)
         self.resize(1_200, 640)
         self._build_content()
-        for port in initial_serial_ports:
-            self._terminal_widget.append_serial_activity(
-                SerialActivity.PORT_DETECTED, port.device, format_serial_port(port)
-            )
         # Application controls
         self._connect_application_signals()
         self._configure_shortcuts()
@@ -167,6 +160,10 @@ class MainWindow(QMainWindow):
         layout.addWidget(version_label)
 
     def _connect_application_signals(self) -> None:
+        self._serial_port_monitor_signals = SerialPortMonitorSignals(
+            self._serial_port_monitor,
+            self,
+        )
         # Serial-port availability and device configuration
         self._serial_port_monitor_signals.serial_ports_changed.connect(
             self._device_serial_port_selector.set_available_serial_ports
@@ -191,6 +188,12 @@ class MainWindow(QMainWindow):
         self._serial_port_monitor_signals.serial_activity.connect(
             self._terminal_widget.append_serial_activity
         )
+        # Read the ports right before subscribing, so later changes arrive as events after these
+        for port in self._serial_port_monitor.serial_ports:
+            self._terminal_widget.append_serial_activity(
+                SerialActivity.PORT_DETECTED, port.device, format_serial_port(port)
+            )
+        self._serial_port_monitor_signals.connect_to_monitor()
 
     def _configure_shortcuts(self) -> None:
         """Configure application-level restart and quit shortcuts."""

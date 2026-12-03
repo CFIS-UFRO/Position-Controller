@@ -25,9 +25,12 @@ class SerialPortMonitorSignals(QObject):
     ) -> None:
         super().__init__(parent)
         self._serial_port_monitor = serial_port_monitor
-        serial_port_monitor.on_serial_ports_changed = self.serial_ports_changed.emit
-        serial_port_monitor.on_serial_connection_changed = self.serial_connection_changed.emit
-        serial_port_monitor.on_serial_activity = self.serial_activity.emit
+
+    def connect_to_monitor(self) -> None:
+        """Start forwarding monitor events; connect the signals first, or early events are lost."""
+        self._serial_port_monitor.on_serial_ports_changed = self.serial_ports_changed.emit
+        self._serial_port_monitor.on_serial_connection_changed = self.serial_connection_changed.emit
+        self._serial_port_monitor.on_serial_activity = self.serial_activity.emit
 
     def disconnect_from_monitor(self) -> None:
         """Stop forwarding monitor events."""
