@@ -1,82 +1,40 @@
 """Asynchronous release checks that keep the Qt event loop responsive."""
 
-from PySide6.QtCore import QObject, QThread, Qt, Signal, Slot
+import threading
+
+from PySide6.QtCore import QObject, Signal
 
 from src.core.logging import logger
 from src.core.releases import ReleaseUpdate, get_latest_release_update
 
 # --------------------------------------------------------------------------------------------------
-# Update check worker
-# --------------------------------------------------------------------------------------------------
-class _ReleaseUpdateWorker(QObject):
-    """Resolve the latest release without blocking the Qt event loop."""
-
-    succeeded = Signal(ReleaseUpdate)
-    failed = Signal(str)
-    finished = Signal()
-
-    @Slot()
-    def run(self) -> None:
-        try:
-            release_update = get_latest_release_update()
-        except Exception as exc:
-            logger.exception("Could not check for updates")
-            self.failed.emit(str(exc))
-        else:
-            self.succeeded.emit(release_update)
-        finally:
-            self.finished.emit()
+# Update checker
 # --------------------------------------------------------------------------------------------------
 class ReleaseUpdateChecker(QObject):
-    """Manage asynchronous release checks and their worker-thread lifecycle."""
+    """Resolve the latest release on a background thread and report the result through signals."""
 
+    # Emitted from the background thread; Qt queues them to the receivers' thread.
     succeeded = Signal(ReleaseUpdate)
     failed = Signal(str)
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self._thread: QThread | None = None
-        self._worker: _ReleaseUpdateWorker | None = None
+        self.is_running = False
 
-    @property
-    def is_running(self) -> bool:
-        """Return whether a release check is currently running."""
-        return self._thread is not None
-
-    def start(self) -> bool:
-        """Start a release check and return whether it was started."""
+    def start(self) -> None:
+        """Start a release check unless one is already running."""
         if self.is_running:
-            return False
-        thread = QThread(self)
-        worker = _ReleaseUpdateWorker()
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
-        worker.succeeded.connect(
-            self._handle_success,
-            Qt.ConnectionType.QueuedConnection,
-        )
-        worker.failed.connect(
-            self._handle_failure,
-            Qt.ConnectionType.QueuedConnection,
-        )
-        worker.finished.connect(thread.quit)
-        thread.finished.connect(worker.deleteLater)
-        thread.finished.connect(thread.deleteLater)
-        thread.destroyed.connect(self._finish)
-        self._thread = thread
-        self._worker = worker
-        thread.start()
-        return True
+            return
+        self.is_running = True
+        threading.Thread(target=self._run, daemon=True).start()
 
-    @Slot(ReleaseUpdate)
-    def _handle_success(self, release_update: ReleaseUpdate) -> None:
-        self.succeeded.emit(release_update)
-
-    @Slot(str)
-    def _handle_failure(self, error_message: str) -> None:
-        self.failed.emit(error_message)
-
-    @Slot()
-    def _finish(self) -> None:
-        self._thread = None
-        self._worker = None
+    def _run(self) -> None:
+        try:
+            release_update = get_latest_release_update()
+        except Exception as exc:
+            logger.exception("Could not check for updates")
+            self.is_running = False
+            self.failed.emit(str(exc))
+        else:
+            self.is_running = False
+            self.succeeded.emit(release_update)
