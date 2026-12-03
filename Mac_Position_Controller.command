@@ -18,7 +18,6 @@ UV_PROJECT_ENVIRONMENT="$UV_DIR/venv"
 UV_MANAGED_PYTHON=1 # Require uv-managed Python
 MAIN_FILE="$APP_DIR/main.py"
 RELEASE_MODULE="scripts.create_release"
-FAKE_SERIAL_PORT_MODULE="scripts.fake_serial_port"
 cd "$APP_DIR"
 
 # --------------------------------------------------------------------------------------------------
@@ -51,14 +50,6 @@ export UV_MANAGED_PYTHON
 # --------------------------------------------------------------------------------------------------
 if [ "${1:-}" = "release" ]; then
     "$UV_BIN" run python -m "$RELEASE_MODULE"
-    exit $?
-fi
-
-# --------------------------------------------------------------------------------------------------
-# Developer fake serial port
-# --------------------------------------------------------------------------------------------------
-if [ "${1:-}" = "fake-serial-port" ]; then
-    "$UV_BIN" run python -m "$FAKE_SERIAL_PORT_MODULE"
     exit $?
 fi
 

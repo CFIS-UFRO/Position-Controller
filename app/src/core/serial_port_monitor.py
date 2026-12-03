@@ -1,53 +1,29 @@
 """Serial-port monitoring."""
 
-import json
-import os
 import queue
 import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import Future
 
-from serial import Serial, SerialException
+from serial import Serial, SerialException, serial_for_url
 from serial.tools import list_ports
 from serial.tools.list_ports_common import ListPortInfo
 
 from src.core.events import Event
 from src.core.logging import logger
-from src.core.paths import get_fake_serial_ports_dir_path
 
 # --------------------------------------------------------------------------------------------------
 # Port discovery
 # --------------------------------------------------------------------------------------------------
+# Test port: pyserial's in-process loopback (TX wired to RX)
+_LOOPBACK_PORT = ListPortInfo("loop://")
+_LOOPBACK_PORT_LABEL = "Test port (echo)"
+
+# --------------------------------------------------------------------------------------------------
 def _get_available_serial_ports() -> list[ListPortInfo]:
-    """Return hardware and registered fake serial ports."""
-    return sorted(list_ports.comports() + _get_registered_fake_serial_ports())
-# --------------------------------------------------------------------------------------------------
-def _get_registered_fake_serial_ports() -> list[ListPortInfo]:
-    fake_serial_ports: list[ListPortInfo] = []
-    for registration_file_path in get_fake_serial_ports_dir_path().glob("*.json"):
-        try:
-            registration = json.loads(registration_file_path.read_text(encoding="utf-8"))
-            process_id = registration["pid"]
-            device_port = registration["device_port"]
-            device_name = registration["device_name"]
-        except (OSError, ValueError, KeyError):
-            continue  # Registration being written or removed
-        if not os.path.exists(device_port) or not _is_process_running(process_id):
-            continue  # Stale registration
-        port = ListPortInfo(device_port)
-        port.description = device_name
-        fake_serial_ports.append(port)
-    return fake_serial_ports
-# --------------------------------------------------------------------------------------------------
-def _is_process_running(process_id: int) -> bool:
-    try:
-        os.kill(process_id, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        pass  # Running under another user
-    return True
+    """Return hardware serial ports followed by the loopback test port."""
+    return sorted(list_ports.comports()) + [_LOOPBACK_PORT]
 
 # --------------------------------------------------------------------------------------------------
 # Port monitoring
@@ -215,8 +191,8 @@ class SerialPortMonitor:
                 return
             self._close(device_port)
         try:
-            connection = Serial(
-                port=device_port,
+            connection = serial_for_url(
+                device_port,
                 baudrate=baud_rate,
                 timeout=0,
                 write_timeout=self.WRITE_TIMEOUT_SECONDS,
@@ -291,6 +267,8 @@ class SerialPortMonitor:
     @staticmethod
     def format_serial_port(port: ListPortInfo) -> str:
         """Return a user-facing serial-port label."""
+        if port.device == _LOOPBACK_PORT.device:
+            return _LOOPBACK_PORT_LABEL
         if port.description and port.description != "n/a":
             return f"{port.description} ({port.device})"
         return port.device

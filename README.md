@@ -57,24 +57,11 @@ uv run python main.py
 `app/src/core` contains GUI-independent Python code.
 `app/src/gui` contains the PySide6 interface.
 
-### Fake serial port
+### Test port
 
-This development helper simulates a serial device so you can test port discovery and communication
-without connecting physical hardware. On macOS and Linux, start it from another terminal with the
-platform launcher:
-
-```bash
-cd /path/to/Position-Controller
-./Linux_Position_Controller.sh fake-serial-port
-./Mac_Position_Controller.command fake-serial-port
-```
-
-The port appears in the device selector within five seconds. Bytes sent to it are printed by the
-helper and echoed unchanged. Run the command in additional terminals to create multiple fake ports,
-and press `Ctrl+C` in a helper terminal to disconnect that port.
-
-The helper uses Python's standard-library pseudo-terminal support, so it requires no additional
-dependency. Windows is not supported.
+The serial-port list always ends with `Test port (echo)`, so you can test communication
+without connecting physical hardware. It behaves like a loopback plug wired to a serial port: every
+byte sent to it is received back unchanged, and the terminal shows both the `TX` and `RX` lines.
 
 ### Releases and updates
 
