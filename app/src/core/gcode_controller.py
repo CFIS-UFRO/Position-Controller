@@ -45,19 +45,13 @@ class GCodeController:
 
     def set_current_position_as_origin(self) -> None:
         """Set the current X, Y, and Z coordinates to zero on every open port."""
-        successful_device_ports = self._write_command("G92 X0 Y0 Z0")
-        for device_port in successful_device_ports:
-            state = self._device_states.get(device_port)
-            if state is not None:
-                state.movement_mode = None
+        for device_port in self._write_command("G92 X0 Y0 Z0"):
+            self._device_states.pop(device_port, None)
 
     def home_all_axes(self) -> None:
         """Home every axis on every open serial port."""
-        successful_device_ports = self._write_command("G28")
-        for device_port in successful_device_ports:
-            state = self._device_states.get(device_port)
-            if state is not None:
-                state.movement_mode = None
+        for device_port in self._write_command("G28"):
+            self._device_states.pop(device_port, None)
 
     def move(
         self,
@@ -74,65 +68,28 @@ class GCodeController:
         Reapply the positioning mode when ``force_mode`` is true, even when the
         optimistic device state already contains the requested mode.
         """
-        if not isinstance(mode, MovementMode):
-            raise TypeError("Movement mode must be a MovementMode value.")
-        coordinates = (x_mm, y_mm, z_mm)
-        if any(not math.isfinite(coordinate) for coordinate in coordinates):
+        if any(not math.isfinite(coordinate) for coordinate in (x_mm, y_mm, z_mm)):
             raise ValueError("Movement coordinates must be finite numbers.")
         if not math.isfinite(speed_mm_s) or speed_mm_s <= 0:
             raise ValueError("Movement speed must be a positive finite number.")
         positioning_command = "G90" if mode is MovementMode.ABSOLUTE else "G91"
-        feed_rate_mm_min = speed_mm_s * 60
-        movement_parameters = (
-            f"X{self._format_number(x_mm)} "
+        movement_command = (
+            f"G1 X{self._format_number(x_mm)} "
             f"Y{self._format_number(y_mm)} "
             f"Z{self._format_number(z_mm)} "
-            f"F{self._format_number(feed_rate_mm_min)}"
+            f"F{self._format_number(speed_mm_s * 60)}"
         )
-        target_device_ports = self._serial_port_monitor.connected_device_ports
-        millimeter_device_ports = [
-            device_port
-            for device_port in target_device_ports
-            if not self._device_states.setdefault(device_port, _DeviceGCodeState()).uses_millimeters
-        ]
-        configured_millimeter_device_ports = self._write_command(
-            "G21",
-            device_ports=millimeter_device_ports,
-        )
-        for device_port in configured_millimeter_device_ports:
-            state = self._device_states.get(device_port)
-            if state is not None:
+        for device_port in self._serial_port_monitor.connected_device_ports:
+            state = self._device_states.setdefault(device_port, _DeviceGCodeState())
+            commands: list[str] = []
+            if not state.uses_millimeters:
+                commands.append("G21")
+            if force_mode or state.movement_mode is not mode:
+                commands.append(positioning_command)
+            commands.append(movement_command)
+            if self._write_command("\n".join(commands), device_ports=[device_port]):
                 state.uses_millimeters = True
-        mode_device_ports: list[str] = []
-        for device_port in target_device_ports:
-            state = self._device_states.get(device_port)
-            if (
-                state is not None
-                and state.uses_millimeters
-                and (force_mode or state.movement_mode is not mode)
-            ):
-                mode_device_ports.append(device_port)
-        configured_mode_device_ports = self._write_command(
-            positioning_command,
-            device_ports=mode_device_ports,
-        )
-        for device_port in configured_mode_device_ports:
-            state = self._device_states.get(device_port)
-            if state is not None:
                 state.movement_mode = mode
-        movement_device_ports: list[str] = []
-        for device_port in target_device_ports:
-            state = self._device_states.get(device_port)
-            if (
-                state is not None
-                and state.uses_millimeters
-                and state.movement_mode is mode
-            ):
-                movement_device_ports.append(device_port)
-        self._write_command(
-            f"G1 {movement_parameters}",
-            device_ports=movement_device_ports,
-        )
 
     def handle_serial_connection_changed(
         self,
