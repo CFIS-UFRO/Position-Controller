@@ -69,16 +69,21 @@ def _log_uncaught_exception(
 def init_logging() -> None:
     """Configure console, file, stream, warning, and exception logging."""
     global _initialized
+    # Skip if already configured to avoid duplicate handlers
     if _initialized:
         return
+    # Ensure the log directory exists
     LOG_FILE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    # Let every record reach the handlers, which filter by their own level
     logger.setLevel(logging.DEBUG)
+    # Colored console output from INFO upward
     console_handler = logging.StreamHandler(sys.__stdout__)
     console_handler.setLevel(logging.INFO)
     console_handler.setFormatter(
         ColoredFormatter(f"%(log_color)s{LOG_FORMAT}%(reset)s", datefmt=DATE_FORMAT)
     )
     logger.addHandler(console_handler)
+    # Rotating file output with every level and no ANSI codes (10 MB x 5 files)
     file_handler = RotatingFileHandler(
         LOG_FILE_PATH,
         maxBytes=10 * 1024 * 1024,
@@ -87,9 +92,12 @@ def init_logging() -> None:
     )
     file_handler.setFormatter(_StripAnsiFormatter(LOG_FORMAT, datefmt=DATE_FORMAT))
     logger.addHandler(file_handler)
+    # Redirect print and library output to the logger
     sys.stdout = _StreamToLogger(logger, logging.INFO, sys.__stdout__)
     sys.stderr = _StreamToLogger(logger, logging.ERROR, sys.__stderr__)
+    # Log uncaught exceptions with their traceback
     sys.excepthook = _log_uncaught_exception
+    # Route warnings.warn() messages through the logger
     logging.captureWarnings(True)
     _initialized = True
 # --------------------------------------------------------------------------------------------------
