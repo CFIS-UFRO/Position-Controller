@@ -198,13 +198,11 @@ class SerialPortMonitor:
                 write_timeout=self.WRITE_TIMEOUT_SECONDS,
             )
         except (OSError, SerialException) as error:
-            error_message = f"Could not open serial port at {baud_rate:,} baud: {error}"
-            self._errors[device_port] = error_message
-            logger.error(f"{error_message} ({device_port})")
+            self._fail(device_port, f"Could not open serial port at {baud_rate:,} baud: {error}")
             return
         self._connections[device_port] = connection
         self._errors.pop(device_port, None)
-        logger.info(f"Serial port opened at {baud_rate} baud: {device_port}")
+        logger.info(f"Serial port opened at {baud_rate:,} baud: {device_port}")
         self.serial_connection_changed.emit(device_port, True, baud_rate)
 
     def _close(self, device_port: str) -> None:
@@ -221,7 +219,7 @@ class SerialPortMonitor:
         self.serial_connection_changed.emit(device_port, False, connection.baudrate)
 
     def _fail(self, device_port: str, error_message: str) -> None:
-        """Record an I/O error and close the connection that raised it."""
+        """Record an I/O error and close the device port's connection, if any."""
         self._errors[device_port] = error_message
         logger.error(f"{error_message} ({device_port})")
         self._close(device_port)
@@ -246,14 +244,13 @@ class SerialPortMonitor:
     def _read_available_data(self) -> None:
         for device_port, connection in list(self._connections.items()):
             try:
-                waiting_byte_count = connection.in_waiting
-                if not waiting_byte_count:
-                    continue
-                received_data = connection.read(waiting_byte_count)
+                received_data = connection.read_all()
             except (OSError, SerialException) as error:
                 self._fail(device_port, f"Could not read serial data: {error}")
                 continue
-            data = self._rx_buffers.pop(device_port, b"") + received_data
+            if not received_data:
+                continue
+            data = self._rx_buffers.get(device_port, b"") + received_data
             complete_data, _, self._rx_buffers[device_port] = data.rpartition(b"\n")
             message = complete_data.decode("utf-8", errors="replace")
             self._log_serial_data("RX", device_port, message)
