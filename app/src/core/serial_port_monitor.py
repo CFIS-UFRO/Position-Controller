@@ -5,6 +5,7 @@ import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import Future
+from enum import Enum
 
 from serial import Serial, SerialException, serial_for_url
 from serial.tools import list_ports
@@ -36,9 +37,21 @@ def format_serial_port(port: ListPortInfo) -> str:
 # --------------------------------------------------------------------------------------------------
 # Port monitoring
 # --------------------------------------------------------------------------------------------------
+class SerialActivity(Enum):
+    """Kind of serial activity reported to the ``on_serial_activity`` subscriber."""
+
+    PORT_DETECTED = "detected"  # Text: port label
+    PORT_REMOVED = "removed"    # Text: port label
+    OPENED = "opened"           # Text: baud rate
+    CLOSED = "closed"           # Text: empty
+    FAILED = "failed"           # Text: error message
+    TX = "TX"                   # Text: sent data
+    RX = "RX"                   # Text: received complete lines
+# --------------------------------------------------------------------------------------------------
 _Command = tuple[Callable[..., object], tuple[object, ...], Future]
 PortsChangedCallback = Callable[[list[ListPortInfo]], None]
 ConnectionChangedCallback = Callable[[str, bool, int], None]  # (device_port, connected, baud_rate)
+SerialActivityCallback = Callable[[SerialActivity, str, str], None]  # (activity, device_port, text)
 # --------------------------------------------------------------------------------------------------
 class SerialPortMonitor:
     """Track available serial ports and own their open connections.
@@ -63,6 +76,7 @@ class SerialPortMonitor:
         # Optional subscribers, called from the worker thread
         self.on_serial_ports_changed: PortsChangedCallback | None = None
         self.on_serial_connection_changed: ConnectionChangedCallback | None = None
+        self.on_serial_activity: SerialActivityCallback | None = None
         # Worker thread and the commands queued for it (None stops it)
         self._commands: queue.Queue[_Command | None] = queue.Queue()
         self._thread: threading.Thread | None = None
@@ -181,6 +195,9 @@ class SerialPortMonitor:
         except Exception:
             logger.exception(f"Serial-port monitor callback failed: {callback!r}")
 
+    def _notify_activity(self, activity: SerialActivity, device_port: str, text: str) -> None:
+        self._notify(self.on_serial_activity, activity, device_port, text)
+
     # Worker thread: ports and connections
     def _scan_ports(self) -> None:
         previous_ports = self._ports
@@ -191,10 +208,14 @@ class SerialPortMonitor:
             return
         for port in self._ports:
             if port.device not in previous_device_ports:
-                logger.info(f"Serial port connected: {format_serial_port(port)}")
+                port_label = format_serial_port(port)
+                logger.info(f"Serial port connected: {port_label}")
+                self._notify_activity(SerialActivity.PORT_DETECTED, port.device, port_label)
         for port in previous_ports:
             if port.device not in current_device_ports:
-                logger.info(f"Serial port disconnected: {format_serial_port(port)}")
+                port_label = format_serial_port(port)
+                logger.info(f"Serial port disconnected: {port_label}")
+                self._notify_activity(SerialActivity.PORT_REMOVED, port.device, port_label)
                 self._close(port.device)
         self._notify(self.on_serial_ports_changed, list(self._ports))
 
@@ -225,6 +246,7 @@ class SerialPortMonitor:
         self._connections[device_port] = connection
         self._errors.pop(device_port, None)
         logger.info(f"Serial port opened at {baud_rate:,} baud: {device_port}")
+        self._notify_activity(SerialActivity.OPENED, device_port, f"{baud_rate:,} baud")
         self._notify(self.on_serial_connection_changed, device_port, True, baud_rate)
 
     def _close(self, device_port: str) -> None:
@@ -238,12 +260,14 @@ class SerialPortMonitor:
             logger.warning(f"Could not close serial port {device_port}: {error}")
         else:
             logger.info(f"Serial port closed: {device_port}")
+        self._notify_activity(SerialActivity.CLOSED, device_port, "")
         self._notify(self.on_serial_connection_changed, device_port, False, connection.baudrate)
 
     def _fail(self, device_port: str, error_message: str) -> None:
         """Record an I/O error and close the device port's connection, if any."""
         self._errors[device_port] = error_message
         logger.error(f"{error_message} ({device_port})")
+        self._notify_activity(SerialActivity.FAILED, device_port, error_message)
         self._close(device_port)
 
     # Worker thread: data transfer
@@ -260,7 +284,7 @@ class SerialPortMonitor:
             except (OSError, SerialException) as error:
                 self._fail(device_port, f"Could not write serial data: {error}")
                 continue
-            self._log_serial_data("TX", device_port, message)
+            self._report_serial_data(SerialActivity.TX, device_port, message)
             written_device_ports.append(device_port)
         return written_device_ports
 
@@ -276,9 +300,13 @@ class SerialPortMonitor:
             data = self._rx_buffers.get(device_port, b"") + received_data
             complete_data, _, self._rx_buffers[device_port] = data.rpartition(b"\n")
             message = complete_data.decode("utf-8", errors="replace")
-            self._log_serial_data("RX", device_port, message)
+            self._report_serial_data(SerialActivity.RX, device_port, message)
 
-    @staticmethod
-    def _log_serial_data(direction: str, device_port: str, message: str) -> None:
-        for message_line in message.splitlines():
-            logger.info(f"[{direction}] [{device_port}] {message_line}")
+    def _report_serial_data(self, direction: SerialActivity, device_port: str, message: str) -> None:
+        """Log each line of transferred data and notify the activity subscriber once."""
+        message_lines = message.splitlines()
+        if not message_lines:
+            return
+        for message_line in message_lines:
+            logger.info(f"[{direction.value}] [{device_port}] {message_line}")
+        self._notify_activity(direction, device_port, message)
