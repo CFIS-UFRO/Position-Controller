@@ -104,7 +104,11 @@ class ReleaseUpdateWindow(QDialog):
     @Slot(UpdateCheckResult)
     def _handle_check_success(self, check_result: UpdateCheckResult) -> None:
         self._show_release_details(check_result)
-        if self._silent_check and check_result.is_update_available:
+        if (
+            self._silent_check
+            and check_result.is_update_available
+            and not self._updates_disabled_by_git
+        ):
             bring_to_front(self)
 
     @Slot(str)
