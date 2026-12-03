@@ -27,13 +27,13 @@ _initialized = False
 # --------------------------------------------------------------------------------------------------
 # Formatters and handlers
 # --------------------------------------------------------------------------------------------------
-class StripAnsiFormatter(logging.Formatter):
+class _StripAnsiFormatter(logging.Formatter):
     """Format a record after removing ANSI escape sequences."""
 
     def format(self, record: logging.LogRecord) -> str:
         return ANSI_ESCAPE_RE.sub("", super().format(record))
 # --------------------------------------------------------------------------------------------------
-class StreamToLogger:
+class _StreamToLogger:
     """Redirect a text stream to the configured logger."""
 
     def __init__(self, target_logger: logging.Logger, level: int, original_stream: TextIO | None) -> None:
@@ -85,10 +85,10 @@ def init_logging() -> None:
         backupCount=4,
         encoding="utf-8",
     )
-    file_handler.setFormatter(StripAnsiFormatter(LOG_FORMAT, datefmt=DATE_FORMAT))
+    file_handler.setFormatter(_StripAnsiFormatter(LOG_FORMAT, datefmt=DATE_FORMAT))
     logger.addHandler(file_handler)
-    sys.stdout = StreamToLogger(logger, logging.INFO, sys.__stdout__)
-    sys.stderr = StreamToLogger(logger, logging.ERROR, sys.__stderr__)
+    sys.stdout = _StreamToLogger(logger, logging.INFO, sys.__stdout__)
+    sys.stderr = _StreamToLogger(logger, logging.ERROR, sys.__stderr__)
     sys.excepthook = _log_uncaught_exception
     logging.captureWarnings(True)
     _initialized = True
