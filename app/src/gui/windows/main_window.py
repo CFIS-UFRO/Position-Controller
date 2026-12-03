@@ -41,7 +41,7 @@ class MainWindow(QMainWindow):
         self,
         serial_port_monitor: SerialPortMonitor,
         gcode_controller: GCodeController,
-        restart_callback: Callable[[], None] | None = None,
+        restart_callback: Callable[[], None],
         quit_callback: Callable[[], None] | None = None,
     ) -> None:
         super().__init__()
@@ -50,7 +50,7 @@ class MainWindow(QMainWindow):
         self._quit_callback = quit_callback
         # Child windows and core services
         self._help_window: HelpWindow | None = None
-        self._release_update_window: ReleaseUpdateWindow | None = None
+        self._release_update_window = ReleaseUpdateWindow(restart_callback, self)
         self._serial_port_monitor = serial_port_monitor
         self._gcode_controller = gcode_controller
         self._serial_port_monitor_signals = SerialPortMonitorSignals(serial_port_monitor, self)
@@ -88,7 +88,7 @@ class MainWindow(QMainWindow):
         actions_layout.setSpacing(8)
         actions_layout.addStretch(1)
         updates_button = QPushButton("Check for updates", central_widget)
-        updates_button.clicked.connect(self._open_release_update_window)
+        updates_button.clicked.connect(self._release_update_window.check_for_updates)
         actions_layout.addWidget(updates_button)
         help_button = QPushButton("Help", central_widget)
         help_button.clicked.connect(self._open_help_window)
@@ -192,12 +192,11 @@ class MainWindow(QMainWindow):
 
     def _configure_shortcuts(self) -> None:
         """Configure application-level restart and quit shortcuts."""
-        if self._restart_callback is not None:
-            for sequence in ("Ctrl+R", "Meta+R"):
-                shortcut = QShortcut(QKeySequence(sequence), self)
-                shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
-                shortcut.activated.connect(self._restart_callback)
-                self._shortcuts.append(shortcut)
+        for sequence in ("Ctrl+R", "Meta+R"):
+            shortcut = QShortcut(QKeySequence(sequence), self)
+            shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
+            shortcut.activated.connect(self._restart_callback)
+            self._shortcuts.append(shortcut)
         for sequence in ("Ctrl+Q", "Meta+Q"):
             shortcut = QShortcut(QKeySequence(sequence), self)
             shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
@@ -215,7 +214,7 @@ class MainWindow(QMainWindow):
 
     def check_for_updates_on_startup(self) -> None:
         """Check for a new release without showing current-version or error dialogs."""
-        self._get_release_update_window().check_for_updates_on_startup()
+        self._release_update_window.check_for_updates_on_startup()
 
     def stop_serial_communication(self) -> None:
         """Close all active serial-port connections."""
@@ -245,14 +244,3 @@ class MainWindow(QMainWindow):
         if self._help_window is None:
             self._help_window = HelpWindow(initial_manual_id="getting-started", parent=self)
         self._help_window.show_window()
-
-    def _open_release_update_window(self) -> None:
-        self._get_release_update_window().check_for_updates()
-
-    def _get_release_update_window(self) -> ReleaseUpdateWindow:
-        if self._release_update_window is None:
-            self._release_update_window = ReleaseUpdateWindow(
-                restart_callback=self._restart_callback,
-                parent=self,
-            )
-        return self._release_update_window
