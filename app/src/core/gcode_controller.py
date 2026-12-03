@@ -27,9 +27,16 @@ class GCodeController:
         """Set the current X, Y, and Z coordinates to zero on every open port."""
         self._send("G92 X0 Y0 Z0")  # Redefine the current position without moving
 
-    def home_all_axes(self) -> None:
-        """Home every axis on every open serial port."""
+    def go_to_home_and_set_as_origin(self) -> None:
+        """Home every axis on every open port, which also makes the home the origin.
+
+        Homing clears any origin previously set with ``G92``.
+        """
         self._send("G28")  # Move every axis to its endstop
+
+    def go_to_origin(self, speed_mm_s: float) -> None:
+        """Move every open port to X0 Y0 Z0 in absolute coordinates."""
+        self.move(MovementMode.ABSOLUTE, 0.0, 0.0, 0.0, speed_mm_s)
 
     def move(
         self,
@@ -39,11 +46,7 @@ class GCodeController:
         z_mm: float,
         speed_mm_s: float,
     ) -> None:
-        """Send a millimetre-based linear movement to every open serial port.
-
-        Units and positioning mode are sent with every movement, so the result
-        never depends on modal state left behind by earlier commands.
-        """
+        """Send a millimetre-based linear movement to every open serial port."""
         if not all(math.isfinite(value) for value in (x_mm, y_mm, z_mm, speed_mm_s)):
             raise ValueError("Movement values must be finite numbers.")
         if speed_mm_s <= 0:

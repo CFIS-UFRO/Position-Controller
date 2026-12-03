@@ -6,13 +6,13 @@
 </head>
 <body>
   <h1>Movement Control</h1>
-  <p>Use this panel to home the connected devices, set their origin, or send a movement.</p>
-  <h2>Homing</h2>
-  <p><strong>Home</strong> tells every connected device to move all axes to their hardware home position using <code>G28</code>.</p>
-  <p>This can start motion immediately. Make sure the path is clear, the limit switches are working, and every connected device can be homed safely. The exact sequence depends on the controller firmware.</p>
-  <h2>Setting the Origin</h2>
-  <p><strong>Set Current Position as Origin</strong> marks the current X, Y and Z position as zero using <code>G92 X0 Y0 Z0</code>. It changes the coordinates but does not move the device.</p>
-  <p>Absolute movements will use this new origin. Homing is different: it finds a hardware reference, while setting the origin creates a coordinate reference wherever the device is now.</p>
+  <p>Use this panel to set the origin of the connected devices, return to it, or send a movement. Absolute movements are measured from the current origin.</p>
+  <h2>Origin</h2>
+  <ul>
+    <li><strong>Set Current Position as Origin</strong> marks the current X, Y and Z position as zero using <code>G92 X0 Y0 Z0</code>. It changes the coordinates but does not move the device.</li>
+    <li><strong>Go to Home and Set as Origin</strong> moves all axes to their hardware home position using <code>G28</code>. Homing replaces any origin set before, so the home becomes the origin. Make sure the path is clear, the limit switches are working, and every connected device can be homed safely. The exact sequence depends on the controller firmware.</li>
+    <li><strong>Go to Origin</strong> moves to X0 Y0 Z0 at the entered speed using <code>G90</code> and <code>G1</code>. All axes move at the same time in a straight line, so check that the path is clear.</li>
+  </ul>
   <h2>Movement Type</h2>
   <ul>
     <li><strong>Relative:</strong> move by the entered distance from the current position.</li>
