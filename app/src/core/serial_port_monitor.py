@@ -63,6 +63,7 @@ class SerialPortMonitor:
         # Optional subscribers, called from the worker thread
         self.on_serial_ports_changed: PortsChangedCallback | None = None
         self.on_serial_connection_changed: ConnectionChangedCallback | None = None
+        # Worker thread and the commands queued for it (None stops it)
         self._commands: queue.Queue[_Command | None] = queue.Queue()
         self._thread: threading.Thread | None = None
         # Modified only by the worker thread
