@@ -72,6 +72,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(VersionFooter())
         self.setCentralWidget(central_widget)
 
+    # Serial-port monitor
     def _connect_serial_port_monitor(self, serial_port_monitor: SerialPortMonitor) -> None:
         """Forward monitor events, starting with the current ports, to the widgets."""
         # Connect the signals before subscribing, or events emitted in between are lost
@@ -87,6 +88,11 @@ class MainWindow(QMainWindow):
             on_serial_activity=self._serial_activity.emit,
         )
 
+    def disconnect_serial_port_monitor(self) -> None:
+        """Stop forwarding serial-port monitor events to this window's widgets."""
+        self._serial_port_monitor.unsubscribe()
+
+    # Restart and quit
     def _configure_shortcuts(self) -> None:
         """Configure application-level restart and quit shortcuts."""
         # Parented to the window, so Qt keeps the shortcuts alive
@@ -100,17 +106,12 @@ class MainWindow(QMainWindow):
                 shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
                 shortcut.activated.connect(action)
 
-    def disconnect_serial_port_monitor(self) -> None:
-        """Stop forwarding serial-port monitor events to this window's widgets."""
-        self._serial_port_monitor.unsubscribe()
-
-    def closeEvent(self, event: QCloseEvent) -> None:
-        """Log the quit; closing the last main window ends the event loop with exit code 0."""
-        logger.info("Quit requested")
-        super().closeEvent(event)
-
     def _restart(self) -> None:
         """End the event loop with the exit code that makes the launcher start the app again."""
         logger.info("Restart requested")
         QApplication.exit(RESTART_EXIT_CODE)
 
+    def closeEvent(self, event: QCloseEvent) -> None:
+        """Log the quit; closing the last main window ends the event loop with exit code 0."""
+        logger.info("Quit requested")
+        super().closeEvent(event)
