@@ -3,10 +3,8 @@
 import logging
 import re
 import sys
-import traceback
 from collections.abc import Sequence
 from logging.handlers import RotatingFileHandler
-from pathlib import Path
 from types import TracebackType
 from typing import TextIO
 
@@ -20,7 +18,11 @@ from src.core.paths import LOG_FILE_PATH
 ANSI_ESCAPE_RE = re.compile(
     r"\x1b(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~]|\][^\x1b]*(?:\x1b\\|\x07))"
 )
-LOG_SEPARATOR = "=" * 80
+LOG_FORMAT = "%(asctime)s [%(levelname)s] %(message)s"
+DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
+
+logger = logging.getLogger()
+_initialized = False
 
 # --------------------------------------------------------------------------------------------------
 # Formatters and handlers
@@ -50,61 +52,46 @@ class StreamToLogger:
     def isatty(self) -> bool:
         return self._original_stream.isatty() if self._original_stream is not None else False
 # --------------------------------------------------------------------------------------------------
-class ExceptionHandler:
+def _log_uncaught_exception(
+    exc_type: type[BaseException],
+    exc_value: BaseException,
+    exc_tb: TracebackType | None,
+) -> None:
     """Log uncaught exceptions with their complete traceback."""
-
-    def __init__(self, target_logger: logging.Logger) -> None:
-        self._logger = target_logger
-
-    def __call__(
-        self,
-        exc_type: type[BaseException],
-        exc_value: BaseException,
-        exc_tb: TracebackType | None,
-    ) -> None:
-        if issubclass(exc_type, KeyboardInterrupt):
-            sys.__excepthook__(exc_type, exc_value, exc_tb)
-            return
-        full_traceback = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
-        self._logger.critical("Uncaught exception:\n%s", full_traceback)
+    if issubclass(exc_type, KeyboardInterrupt):
+        sys.__excepthook__(exc_type, exc_value, exc_tb)
+        return
+    logger.critical("Uncaught exception", exc_info=(exc_type, exc_value, exc_tb))
 
 # --------------------------------------------------------------------------------------------------
 # Configuration
 # --------------------------------------------------------------------------------------------------
-def init_logging() -> Path:
+def init_logging() -> None:
     """Configure console, file, stream, warning, and exception logging."""
-    if getattr(logger, "_position_controller_initialized", False):
-        return LOG_FILE_PATH
+    global _initialized
+    if _initialized:
+        return
     LOG_FILE_PATH.parent.mkdir(parents=True, exist_ok=True)
     logger.setLevel(logging.DEBUG)
-    console_formatter = ColoredFormatter(
-        "%(log_color)s%(asctime)s [%(levelname)s] %(message)s%(reset)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
     console_handler = logging.StreamHandler(sys.__stdout__)
     console_handler.setLevel(logging.INFO)
-    console_handler.setFormatter(console_formatter)
-    logger.addHandler(console_handler)
-    file_formatter = StripAnsiFormatter(
-        "%(asctime)s [%(levelname)s] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
+    console_handler.setFormatter(
+        ColoredFormatter(f"%(log_color)s{LOG_FORMAT}%(reset)s", datefmt=DATE_FORMAT)
     )
+    logger.addHandler(console_handler)
     file_handler = RotatingFileHandler(
         LOG_FILE_PATH,
-        mode="a",
         maxBytes=10 * 1024 * 1024,
         backupCount=4,
         encoding="utf-8",
     )
-    file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(file_formatter)
+    file_handler.setFormatter(StripAnsiFormatter(LOG_FORMAT, datefmt=DATE_FORMAT))
     logger.addHandler(file_handler)
     sys.stdout = StreamToLogger(logger, logging.INFO, sys.__stdout__)
     sys.stderr = StreamToLogger(logger, logging.ERROR, sys.__stderr__)
-    sys.excepthook = ExceptionHandler(logger)
+    sys.excepthook = _log_uncaught_exception
     logging.captureWarnings(True)
-    setattr(logger, "_position_controller_initialized", True)
-    return LOG_FILE_PATH
+    _initialized = True
 # --------------------------------------------------------------------------------------------------
 def log_tree(items: Sequence[str], header: str | None = None, level: int = logging.INFO) -> None:
     """Log a sequence of items using compact tree branches."""
@@ -114,8 +101,3 @@ def log_tree(items: Sequence[str], header: str | None = None, level: int = loggi
     for index, item in enumerate(items):
         branch = "└──" if index == last_index else "├──"
         logger.log(level, f"{branch} {item}")
-
-# --------------------------------------------------------------------------------------------------
-# Shared logging objects
-# --------------------------------------------------------------------------------------------------
-logger = logging.getLogger()
