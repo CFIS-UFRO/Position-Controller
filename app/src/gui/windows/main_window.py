@@ -17,9 +17,10 @@ from PySide6.QtWidgets import (
 )
 
 from src.core.config import APP_NAME
+from src.core.gcode_controller import GCodeController
 from src.core.logging import logger
 from src.core.releases import get_current_version
-from src.core.services import Services
+from src.core.serial_port_monitor import SerialPortMonitor
 from src.gui.utils.serial_port_monitor_signals import SerialPortMonitorSignals
 from src.gui.widgets.custom_message_control import CustomMessageControl
 from src.gui.widgets.device_serial_port_selector import DeviceSerialPortSelector
@@ -38,7 +39,8 @@ class MainWindow(QMainWindow):
 
     def __init__(
         self,
-        services: Services,
+        serial_port_monitor: SerialPortMonitor,
+        gcode_controller: GCodeController,
         restart_callback: Callable[[], None] | None = None,
         quit_callback: Callable[[], None] | None = None,
     ) -> None:
@@ -49,12 +51,9 @@ class MainWindow(QMainWindow):
         # Child windows and core services
         self._help_window: HelpWindow | None = None
         self._release_update_window: ReleaseUpdateWindow | None = None
-        self._serial_port_monitor = services.serial_port_monitor
-        self._gcode_controller = services.gcode_controller
-        self._serial_port_monitor_signals = SerialPortMonitorSignals(
-            services.serial_port_monitor,
-            self,
-        )
+        self._serial_port_monitor = serial_port_monitor
+        self._gcode_controller = gcode_controller
+        self._serial_port_monitor_signals = SerialPortMonitorSignals(serial_port_monitor, self)
         # Shortcut and shutdown state
         self._shortcuts: list[QShortcut] = []
         self._closing_from_action = False

@@ -7,8 +7,9 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from src.core.config import APP_NAME, ORGANIZATION_NAME, RESTART_EXIT_CODE
+from src.core.gcode_controller import GCodeController
 from src.core.logging import logger
-from src.core.services import Services
+from src.core.serial_port_monitor import SerialPortMonitor
 from src.gui.paths import get_icon_file_path
 from src.gui.utils.qt_log_handler import install_qt_log_handler
 from src.gui.windows.main_window import MainWindow
@@ -31,23 +32,20 @@ def about_to_quit(window: MainWindow) -> None:
     window.stop_serial_communication()
     window.disconnect_core_events()
 # --------------------------------------------------------------------------------------------------
-def run_gui(services: Services) -> int:
-    """Create the Qt application, run its event loop, and own the core services lifecycle."""
+def run_gui(serial_port_monitor: SerialPortMonitor, gcode_controller: GCodeController) -> int:
+    """Create the Qt application and run its event loop on top of running core services."""
     install_qt_log_handler()
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setOrganizationName(ORGANIZATION_NAME)
     app.setWindowIcon(QIcon(str(get_icon_file_path())))
     window = MainWindow(
-        services,
+        serial_port_monitor,
+        gcode_controller,
         restart_callback=lambda: restart_app(app),
         quit_callback=lambda: quit_app(app),
     )
     app.aboutToQuit.connect(lambda: about_to_quit(window))
-    services.start()
-    try:
-        window.showMaximized()
-        QTimer.singleShot(0, window.check_for_updates_on_startup)
-        return app.exec()
-    finally:
-        services.shutdown()
+    window.showMaximized()
+    QTimer.singleShot(0, window.check_for_updates_on_startup)
+    return app.exec()
