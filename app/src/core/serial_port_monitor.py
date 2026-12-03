@@ -10,7 +10,6 @@ from serial import Serial, SerialException, serial_for_url
 from serial.tools import list_ports
 from serial.tools.list_ports_common import ListPortInfo
 
-from src.core.events import Event
 from src.core.logging import logger
 
 # --------------------------------------------------------------------------------------------------
@@ -38,6 +37,8 @@ def format_serial_port(port: ListPortInfo) -> str:
 # Port monitoring
 # --------------------------------------------------------------------------------------------------
 _Command = tuple[Callable[..., object], tuple[object, ...], Future]
+PortsChangedCallback = Callable[[list[ListPortInfo]], None]
+ConnectionChangedCallback = Callable[[str, bool, int], None]  # (device_port, connected, baud_rate)
 # --------------------------------------------------------------------------------------------------
 class SerialPortMonitor:
     """Track available serial ports and own their open connections.
@@ -49,8 +50,8 @@ class SerialPortMonitor:
     operation on a dict or list (atomic under the GIL), and ``_ports`` must be
     replaced, never modified in place.
 
-    Events are emitted from the worker thread. A subscriber must not block
-    waiting for a thread that is itself waiting for the monitor.
+    Subscriber callbacks are called from the worker thread. A subscriber must
+    not block waiting for a thread that is itself waiting for the monitor.
     """
 
     SCAN_INTERVAL_SECONDS = 5.0   # Time between port scans
@@ -59,9 +60,9 @@ class SerialPortMonitor:
     STOP_TIMEOUT_SECONDS = 2.0    # Max wait for the worker to stop
 
     def __init__(self) -> None:
-        # Events and their callback arguments
-        self.serial_ports_changed = Event()       # (ports: list[ListPortInfo])
-        self.serial_connection_changed = Event()  # (device_port: str, connected: bool, baud_rate: int)
+        # Optional subscribers, called from the worker thread
+        self.on_serial_ports_changed: PortsChangedCallback | None = None
+        self.on_serial_connection_changed: ConnectionChangedCallback | None = None
         self._commands: queue.Queue[_Command | None] = queue.Queue()
         self._thread: threading.Thread | None = None
         # Modified only by the worker thread
@@ -169,6 +170,16 @@ class SerialPortMonitor:
         except Exception:
             logger.exception("Serial-port monitor step failed")
 
+    @staticmethod
+    def _notify(callback: Callable[..., None] | None, *args: object) -> None:
+        """Call an optional subscriber, logging failures without stopping the worker step."""
+        if callback is None:
+            return
+        try:
+            callback(*args)
+        except Exception:
+            logger.exception(f"Serial-port monitor callback failed: {callback!r}")
+
     # Worker thread: ports and connections
     def _scan_ports(self) -> None:
         previous_ports = self._ports
@@ -184,7 +195,7 @@ class SerialPortMonitor:
             if port.device not in current_device_ports:
                 logger.info(f"Serial port disconnected: {format_serial_port(port)}")
                 self._close(port.device)
-        self.serial_ports_changed.emit(list(self._ports))
+        self._notify(self.on_serial_ports_changed, list(self._ports))
 
     def _synchronize(self, device_port_baud_rates: dict[str, int]) -> None:
         for device_port in list(self._connections):
@@ -213,7 +224,7 @@ class SerialPortMonitor:
         self._connections[device_port] = connection
         self._errors.pop(device_port, None)
         logger.info(f"Serial port opened at {baud_rate:,} baud: {device_port}")
-        self.serial_connection_changed.emit(device_port, True, baud_rate)
+        self._notify(self.on_serial_connection_changed, device_port, True, baud_rate)
 
     def _close(self, device_port: str) -> None:
         connection = self._connections.pop(device_port, None)
@@ -226,7 +237,7 @@ class SerialPortMonitor:
             logger.warning(f"Could not close serial port {device_port}: {error}")
         else:
             logger.info(f"Serial port closed: {device_port}")
-        self.serial_connection_changed.emit(device_port, False, connection.baudrate)
+        self._notify(self.on_serial_connection_changed, device_port, False, connection.baudrate)
 
     def _fail(self, device_port: str, error_message: str) -> None:
         """Record an I/O error and close the device port's connection, if any."""
