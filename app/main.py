@@ -12,15 +12,14 @@ from src.gui.app import run_gui
 # Application
 # --------------------------------------------------------------------------------------------------
 def main() -> int:
-    """Prepare the process, build the core services, then run the GUI on top of them."""
+    """Prepare the process, then run the GUI on top of new core services."""
     init_logging()
     clean_tmp_dir()
     logger.info(f"Starting {APP_NAME}...")
-    services = Services()
     try:
-        return run_gui(services)
+        return run_gui(Services())
     finally:
-        services.shutdown()
+        logger.info(f"Closing {APP_NAME}...")
 
 # --------------------------------------------------------------------------------------------------
 # Entrypoint

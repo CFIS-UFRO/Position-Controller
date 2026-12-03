@@ -32,7 +32,7 @@ def about_to_quit(window: MainWindow) -> None:
     window.disconnect_core_events()
 # --------------------------------------------------------------------------------------------------
 def run_gui(services: Services) -> int:
-    """Create the Qt application on top of the core services and run its event loop."""
+    """Create the Qt application, run its event loop, and own the core services lifecycle."""
     install_qt_log_handler()
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
@@ -45,6 +45,9 @@ def run_gui(services: Services) -> int:
     )
     app.aboutToQuit.connect(lambda: about_to_quit(window))
     services.start()
-    window.showMaximized()
-    QTimer.singleShot(0, window.check_for_updates_on_startup)
-    return app.exec()
+    try:
+        window.showMaximized()
+        QTimer.singleShot(0, window.check_for_updates_on_startup)
+        return app.exec()
+    finally:
+        services.shutdown()

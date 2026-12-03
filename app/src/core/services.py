@@ -1,8 +1,6 @@
 """Background services and their lifecycle."""
 
-from src.core.config import APP_NAME
 from src.core.gcode_controller import GCodeController
-from src.core.logging import logger
 from src.core.serial_port_monitor import SerialPortMonitor
 
 # --------------------------------------------------------------------------------------------------
@@ -17,17 +15,12 @@ class Services:
     def __init__(self) -> None:
         self.serial_port_monitor = SerialPortMonitor()
         self.gcode_controller = GCodeController(self.serial_port_monitor)
-        self._is_shut_down = False
 
     def start(self) -> None:
         """Start background monitoring services."""
         self.serial_port_monitor.start_scanning()
 
     def shutdown(self) -> None:
-        """Stop monitoring and close every serial connection, once."""
-        if self._is_shut_down:
-            return
-        self._is_shut_down = True
+        """Stop monitoring and close every serial connection."""
         self.serial_port_monitor.stop_scanning()
         self.serial_port_monitor.close_all_connections()
-        logger.info(f"Closing {APP_NAME}...")
