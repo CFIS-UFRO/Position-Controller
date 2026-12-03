@@ -229,10 +229,7 @@ class DeviceSerialPortSelector(HelpGroupBox):
                     selector.setCurrentIndex(selector.findData(selected_device_port))
                 elif remembered_port is not None:
                     selector.addItem(
-                        SerialPortMonitor.format_serial_port(
-                            remembered_port,
-                            disconnected=True,
-                        ),
+                        f"[Disconnected] {SerialPortMonitor.format_serial_port(remembered_port)}",
                         remembered_port.device,
                     )
                     selector.setCurrentIndex(selector.count() - 1)

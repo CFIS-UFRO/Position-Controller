@@ -289,18 +289,8 @@ class SerialPortMonitor:
             logger.info(f"[{direction}] [{device_port}] {message_line}")
 
     @staticmethod
-    def format_serial_port(
-        port: ListPortInfo,
-        *,
-        disconnected: bool = False,
-    ) -> str:
+    def format_serial_port(port: ListPortInfo) -> str:
         """Return a user-facing serial-port label."""
-        device_port = port.device
-        device_name = port.description
-        if device_name and device_name != "n/a":
-            formatted_port = f"{device_name} ({device_port})"
-        else:
-            formatted_port = device_port
-        if disconnected:
-            return f"[Disconnected] {formatted_port}"
-        return formatted_port
+        if port.description and port.description != "n/a":
+            return f"{port.description} ({port.device})"
+        return port.device
