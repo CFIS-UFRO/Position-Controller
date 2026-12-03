@@ -9,7 +9,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from src.core.config import APP_NAME, APP_SLUG, RELEASE_REPOSITORY_NAME
+from src.config import APP_NAME, APP_SLUG, RELEASE_REPOSITORY_NAME
 from src.core.logging import init_logging, logger
 from src.core.paths import (
     PROJECT_DIR,
@@ -102,7 +102,7 @@ def validate_release_repository() -> None:
     if result.returncode != 0:
         raise RuntimeError(
             f"Release repository {RELEASE_REPOSITORY_NAME} is unavailable. "
-            "Create it or update src/core/config.py before publishing."
+            "Create it or update src/config.py before publishing."
         )
 # --------------------------------------------------------------------------------------------------
 def ask_update_type() -> str:

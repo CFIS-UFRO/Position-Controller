@@ -6,7 +6,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
-from src.core.config import APP_NAME, ORGANIZATION_NAME, RESTART_EXIT_CODE
+from src.config import APP_NAME, ORGANIZATION_NAME, RESTART_EXIT_CODE
 from src.core.gcode_controller import GCodeController
 from src.core.logging import logger
 from src.core.serial_port_monitor import SerialPortMonitor

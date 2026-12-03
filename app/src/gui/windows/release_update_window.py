@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.core.config import APP_NAME
+from src.config import APP_NAME
 from src.core.logging import logger
 from src.core.paths import PROJECT_DIR
 from src.core.releases import UpdateCheckResult, install_update

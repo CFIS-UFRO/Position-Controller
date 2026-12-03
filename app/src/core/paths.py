@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from src.core.config import APP_SLUG
+from src.config import APP_SLUG
 
 # --------------------------------------------------------------------------------------------------
 # Directories

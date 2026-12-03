@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.core.config import APP_NAME
+from src.config import APP_NAME
 from src.core.gcode_controller import GCodeController
 from src.core.logging import logger
 from src.core.releases import get_current_version

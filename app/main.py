@@ -2,7 +2,7 @@
 
 import sys
 
-from src.core.config import APP_NAME
+from src.config import APP_NAME
 from src.core.gcode_controller import GCodeController
 from src.core.logging import init_logging, logger
 from src.core.serial_port_monitor import SerialPortMonitor

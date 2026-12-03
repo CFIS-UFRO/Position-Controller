@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from src.core.config import RELEASE_HTTP_USER_AGENT, RELEASE_REPOSITORY_NAME
+from src.config import RELEASE_HTTP_USER_AGENT, RELEASE_REPOSITORY_NAME
 from src.core.logging import logger
 from src.core.paths import PROJECT_DIR, PYPROJECT_FILE_PATH
 from src.core.tmp import get_tmp_file_path
