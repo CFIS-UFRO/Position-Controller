@@ -2,9 +2,8 @@
 
 from src.core.config import APP_NAME
 from src.core.gcode_controller import GCodeController
-from src.core.logging import init_logging, logger
+from src.core.logging import logger
 from src.core.serial_port_monitor import SerialPortMonitor
-from src.core.tmp import clean_tmp_dir
 
 # --------------------------------------------------------------------------------------------------
 # Services
@@ -32,13 +31,3 @@ class Services:
         self.serial_port_monitor.stop_scanning()
         self.serial_port_monitor.close_all_connections()
         logger.info(f"Closing {APP_NAME}...")
-
-# --------------------------------------------------------------------------------------------------
-# Initialization
-# --------------------------------------------------------------------------------------------------
-def init_core() -> Services:
-    """Configure logging and temporary files, then build the application services."""
-    init_logging()
-    clean_tmp_dir()
-    logger.info(f"Starting {APP_NAME}...")
-    return Services()
