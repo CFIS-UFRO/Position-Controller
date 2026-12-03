@@ -129,24 +129,19 @@ class ReleaseUpdateWindow(QDialog):
         self._status_label.hide()
         self._details = ReleaseUpdateDetails(check_result, self)
         self._layout.insertWidget(0, self._details, 1)
-        self._update_button.setEnabled(self._can_install_update)
-        self._close_button.setDefault(not self._can_install_update)
-
-    @property
-    def _can_install_update(self) -> bool:
-        return (
-            self._check_result is not None
-            and self._check_result.is_update_available
-            and not self._updates_disabled_by_git
-        )
+        can_install = check_result.is_update_available and not self._updates_disabled_by_git
+        self._update_button.setEnabled(can_install)
+        self._close_button.setDefault(not can_install)
 
     def _handle_update_clicked(self) -> None:
-        if self._check_result is None:
+        # Keep a local reference: processEvents below may start a new check that clears _check_result.
+        check_result = self._check_result
+        if check_result is None:
             return
         answer = QMessageBox.question(
             self,
             "Install update",
-            f"Install {APP_NAME} {self._check_result.latest_version} and restart the application?",
+            f"Install {APP_NAME} {check_result.latest_version} and restart the application?",
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
@@ -154,11 +149,11 @@ class ReleaseUpdateWindow(QDialog):
         self._update_button.setText("Updating...")
         QApplication.processEvents()
         try:
-            install_update(self._check_result)
+            install_update(check_result)
         except Exception as exc:
             logger.exception("Update installation failed")
             self._update_button.setText("Install update")
-            self._update_button.setEnabled(self._can_install_update)
+            self._update_button.setEnabled(self._check_result is check_result)
             QMessageBox.warning(self, "Update failed", str(exc))
             return
         self._restart_callback()
