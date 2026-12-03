@@ -3,8 +3,6 @@
 from src.core.config import APP_NAME
 from src.core.gcode_controller import GCodeController
 from src.core.logging import init_logging, logger
-from src.core.paths import get_pyproject_file_path
-from src.core.releases import get_pyproject_version
 from src.core.serial_port_monitor import SerialPortMonitor
 from src.core.tmp import clean_tmp_dir
 
@@ -18,7 +16,6 @@ class Services:
     """
 
     def __init__(self) -> None:
-        self.version = get_pyproject_version(get_pyproject_file_path())
         self.serial_port_monitor = SerialPortMonitor()
         self.gcode_controller = GCodeController(self.serial_port_monitor)
         self._is_shut_down = False

@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 
 from src.core.config import APP_NAME
 from src.core.logging import logger
+from src.core.releases import get_current_version
 from src.core.services import Services
 from src.gui.utils.serial_port_monitor_signals import SerialPortMonitorSignals
 from src.gui.widgets.custom_message_control import CustomMessageControl
@@ -58,7 +59,6 @@ class MainWindow(QMainWindow):
         self._shortcuts: list[QShortcut] = []
         self._closing_from_action = False
         # Window metadata and initial layout
-        self._version = services.version
         self.setWindowTitle(APP_NAME)
         self.resize(1_200, 640)
         self._build_content()
@@ -164,7 +164,7 @@ class MainWindow(QMainWindow):
         main_container_layout.addWidget(content_splitter)
         layout.addWidget(main_container_widget, 1)
         # Version footer
-        version_label = QLabel(f"Version {self._version}", central_widget)
+        version_label = QLabel(f"Version {get_current_version()}", central_widget)
         version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version_label.setStyleSheet("font-size: 13px;")
         layout.addWidget(version_label)

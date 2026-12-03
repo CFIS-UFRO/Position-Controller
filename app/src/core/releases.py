@@ -98,6 +98,10 @@ def get_pyproject_version(pyproject_file_path: Path) -> str:
         raise ValueError(f"Could not find a semantic version in {pyproject_file_path}.")
     return match.group("version")
 # --------------------------------------------------------------------------------------------------
+def get_current_version() -> str:
+    """Return the version of the running application."""
+    return get_pyproject_version(get_pyproject_file_path())
+# --------------------------------------------------------------------------------------------------
 def update_pyproject_version(pyproject_file_path: Path, uv_lock_file_path: Path, update_type: str) -> str:
     """Increment and write the project version in pyproject.toml and uv.lock."""
     current_version = get_pyproject_version(pyproject_file_path)
@@ -211,7 +215,7 @@ def append_release_entry(releases_file_path: Path, version: str, changes: list[s
 # --------------------------------------------------------------------------------------------------
 def get_latest_release_update() -> ReleaseUpdate:
     """Download the latest metadata asset and resolve available update information."""
-    current_version = get_pyproject_version(get_pyproject_file_path())
+    current_version = get_current_version()
     logger.info(f"Checking for updates. Current version: {current_version}")
     release_data = _read_json_url(GITHUB_LATEST_RELEASE_API_URL)
     metadata_asset = _get_release_asset(release_data, ".json")
