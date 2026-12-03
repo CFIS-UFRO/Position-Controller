@@ -44,9 +44,12 @@ class ReleaseUpdateWindow(QDialog):
         self._update_checker = ReleaseUpdateChecker(self)
         self._update_checker.succeeded.connect(self._handle_check_success)
         self._update_checker.failed.connect(self._handle_check_failure)
-        # Dialog configuration
+        # Dialog metadata and content
         self.setWindowTitle("Updates")
         self.resize(700, 500)
+        self._build_content()
+
+    def _build_content(self) -> None:
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(16, 16, 16, 16)
         self._layout.setSpacing(12)
@@ -81,6 +84,7 @@ class ReleaseUpdateWindow(QDialog):
             git_warning_label.setStyleSheet("font-weight: 600;")
             self._layout.addWidget(git_warning_label)
 
+    # Update check
     def check_for_updates(self) -> None:
         """Check for releases and show progress and results."""
         self._start_update_check(silent=False)
@@ -117,6 +121,7 @@ class ReleaseUpdateWindow(QDialog):
         if not self._silent_check and self.isVisible():
             QMessageBox.warning(self, "Updates unavailable", error_message)
 
+    # Content states
     def _show_status_state(self, message: str) -> None:
         self._check_result = None
         if self._details is not None:
@@ -137,6 +142,7 @@ class ReleaseUpdateWindow(QDialog):
         self._update_button.setEnabled(can_install)
         self._close_button.setDefault(not can_install)
 
+    # Installation
     def _handle_update_clicked(self) -> None:
         # Keep a local reference: processEvents below may start a new check that clears _check_result.
         check_result = self._check_result
