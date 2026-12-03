@@ -18,9 +18,8 @@ class Services:
 
     def start(self) -> None:
         """Start background monitoring services."""
-        self.serial_port_monitor.start_scanning()
+        self.serial_port_monitor.start()
 
     def shutdown(self) -> None:
         """Stop monitoring and close every serial connection."""
-        self.serial_port_monitor.stop_scanning()
-        self.serial_port_monitor.close_all_connections()
+        self.serial_port_monitor.stop()
