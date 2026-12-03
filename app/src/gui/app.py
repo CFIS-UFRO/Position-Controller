@@ -26,4 +26,4 @@ def run_gui(serial_port_monitor: SerialPortMonitor, gcode_controller: GCodeContr
         return app.exec()
     finally:
         # The core services outlive the GUI, so stop them from notifying widgets about to be deleted
-        window.disconnect_core_events()
+        window.disconnect_serial_port_monitor()

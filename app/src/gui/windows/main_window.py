@@ -100,8 +100,8 @@ class MainWindow(QMainWindow):
                 shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
                 shortcut.activated.connect(action)
 
-    def disconnect_core_events(self) -> None:
-        """Stop forwarding core events to this window's widgets."""
+    def disconnect_serial_port_monitor(self) -> None:
+        """Stop forwarding serial-port monitor events to this window's widgets."""
         self._serial_port_monitor.unsubscribe()
 
     def closeEvent(self, event: QCloseEvent) -> None:
