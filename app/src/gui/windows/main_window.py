@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QApplication, QMainWindow, QSplitter, QVBoxLayout,
 from src.config import APP_NAME, RESTART_EXIT_CODE
 from src.core.gcode_controller import GCodeController
 from src.core.logging import logger
-from src.core.serial_port_monitor import SerialActivity, SerialPortMonitor, format_serial_port
+from src.core.serial_port_monitor import SerialPortMonitor
 from src.gui.widgets.app_header import AppHeader
 from src.gui.widgets.device_controls_panel import DeviceControlsPanel
 from src.gui.widgets.terminal_widget import TerminalWidget
@@ -73,22 +73,19 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central_widget)
 
     def _connect_serial_port_monitor(self, serial_port_monitor: SerialPortMonitor) -> None:
-        """Show the current ports, then forward later monitor events to the widgets."""
+        """Forward monitor events, starting with the current ports, to the widgets."""
         # Connect the signals before subscribing, or events emitted in between are lost
         self._serial_ports_changed.connect(self._device_controls_panel.set_available_serial_ports)
         self._serial_connection_changed.connect(
             self._device_controls_panel.handle_serial_connection_changed
         )
         self._serial_activity.connect(self._terminal_widget.append_serial_activity)
-        # Read the ports right before subscribing, so later changes arrive as events after these
-        for port in serial_port_monitor.serial_ports:
-            self._terminal_widget.append_serial_activity(
-                SerialActivity.PORT_DETECTED, port.device, format_serial_port(port)
-            )
         self._serial_port_monitor = serial_port_monitor
-        serial_port_monitor.on_serial_ports_changed = self._serial_ports_changed.emit
-        serial_port_monitor.on_serial_connection_changed = self._serial_connection_changed.emit
-        serial_port_monitor.on_serial_activity = self._serial_activity.emit
+        serial_port_monitor.subscribe(
+            on_serial_ports_changed=self._serial_ports_changed.emit,
+            on_serial_connection_changed=self._serial_connection_changed.emit,
+            on_serial_activity=self._serial_activity.emit,
+        )
 
     def _configure_shortcuts(self) -> None:
         """Configure application-level restart and quit shortcuts."""
@@ -105,9 +102,7 @@ class MainWindow(QMainWindow):
 
     def disconnect_core_events(self) -> None:
         """Stop forwarding core events to this window's widgets."""
-        self._serial_port_monitor.on_serial_ports_changed = None
-        self._serial_port_monitor.on_serial_connection_changed = None
-        self._serial_port_monitor.on_serial_activity = None
+        self._serial_port_monitor.unsubscribe()
 
     def closeEvent(self, event: QCloseEvent) -> None:
         """Log the quit; closing the last main window ends the event loop with exit code 0."""
