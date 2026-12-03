@@ -2,7 +2,6 @@
 
 import sys
 
-from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
@@ -23,7 +22,6 @@ def run_gui(serial_port_monitor: SerialPortMonitor, gcode_controller: GCodeContr
     app.setWindowIcon(QIcon(str(ICON_FILE_PATH)))
     window = MainWindow(serial_port_monitor, gcode_controller)
     window.showMaximized()
-    QTimer.singleShot(0, window.check_for_updates_on_startup)
     try:
         return app.exec()
     finally:

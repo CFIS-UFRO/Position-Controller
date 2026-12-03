@@ -1,7 +1,7 @@
 """Main application window and top-level actions."""
 
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtGui import QCloseEvent, QCursor, QKeySequence, QShortcut
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -41,185 +41,123 @@ class MainWindow(QMainWindow):
         gcode_controller: GCodeController,
     ) -> None:
         super().__init__()
-        # Child windows and core services
-        self._help_window: HelpWindow | None = None
+        # Child windows
+        self._help_window = HelpWindow(initial_manual_id="getting-started", parent=self)
         self._release_update_window = ReleaseUpdateWindow(self._restart, self)
-        self._serial_port_monitor = serial_port_monitor
-        self._gcode_controller = gcode_controller
-        # Shortcuts
-        self._shortcuts: list[QShortcut] = []
-        # Window metadata and initial layout
+        # Window metadata, content and controls
         self.setWindowTitle(APP_NAME)
-        self.resize(1_200, 640)
-        self._build_content()
-        # Application controls
-        self._connect_application_signals()
+        self._build_content(serial_port_monitor, gcode_controller)
+        self._connect_serial_port_monitor(serial_port_monitor)
         self._configure_shortcuts()
-        QTimer.singleShot(2000, lambda: logger.info(f"Welcome to {APP_NAME}"))
+        # Check for updates once the event loop starts
+        QTimer.singleShot(0, self._release_update_window.check_for_updates_on_startup)
 
-    def _build_content(self) -> None:
+    def _build_content(
+        self,
+        serial_port_monitor: SerialPortMonitor,
+        gcode_controller: GCodeController,
+    ) -> None:
         # Central container and layout
-        central_widget = QWidget(self)
+        central_widget = QWidget()
         self.setCentralWidget(central_widget)
         layout = QVBoxLayout(central_widget)
         layout.setContentsMargins(24, 24, 24, 16)
         layout.setSpacing(16)
         # Application title
-        title_label = QLabel(APP_NAME, central_widget)
+        title_label = QLabel(APP_NAME)
         title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title_label.setStyleSheet("font-size: 26px; font-weight: 600;")
         layout.addWidget(title_label)
-        separator = QFrame(central_widget)
+        separator = QFrame()
         separator.setFrameShape(QFrame.Shape.HLine)
         separator.setFrameShadow(QFrame.Shadow.Sunken)
         layout.addWidget(separator)
         # Main actions
         actions_layout = QHBoxLayout()
-        actions_layout.setContentsMargins(0, 0, 0, 0)
         actions_layout.setSpacing(8)
         actions_layout.addStretch(1)
-        updates_button = QPushButton("Check for updates", central_widget)
+        updates_button = QPushButton("Check for updates")
         updates_button.clicked.connect(self._release_update_window.check_for_updates)
         actions_layout.addWidget(updates_button)
-        help_button = QPushButton("Help", central_widget)
-        help_button.clicked.connect(self._open_help_window)
+        help_button = QPushButton("Help")
+        help_button.clicked.connect(self._help_window.show_window)
         actions_layout.addWidget(help_button)
         actions_layout.addStretch(1)
         layout.addLayout(actions_layout)
-        # Main container
-        main_container_widget = QWidget(central_widget)
-        main_container_layout = QVBoxLayout(main_container_widget)
-        main_container_layout.setContentsMargins(0, 0, 0, 0)
-        main_container_layout.setSpacing(16)
-        controls_widget = QWidget(main_container_widget)
+        # Device controls on top, terminal below
+        content_splitter = QSplitter(Qt.Orientation.Vertical)
+        content_splitter.setChildrenCollapsible(False)
+        content_splitter.setHandleWidth(8)
+        controls_widget = QWidget()
         controls_layout = QHBoxLayout(controls_widget)
         controls_layout.setContentsMargins(0, 0, 0, 0)
         controls_layout.setSpacing(16)
-        left_controls_widget = QWidget(controls_widget)
-        left_controls_layout = QVBoxLayout(left_controls_widget)
-        left_controls_layout.setContentsMargins(0, 0, 0, 0)
-        left_controls_layout.setSpacing(16)
-        self._device_serial_port_selector = DeviceSerialPortSelector(
-            self._serial_port_monitor,
-            left_controls_widget,
-        )
-        left_controls_layout.addWidget(self._device_serial_port_selector)
+        self._device_serial_port_selector = DeviceSerialPortSelector(serial_port_monitor)
         self._serial_communication_control = SerialCommunicationControl(
             self._device_serial_port_selector,
-            self._serial_port_monitor,
-            left_controls_widget,
-        )
-        left_controls_layout.addWidget(self._serial_communication_control)
-        left_controls_layout.addStretch(1)
-        controls_layout.addWidget(left_controls_widget, 1)
-        self._movement_control = MovementControl(
-            self._gcode_controller,
-            self._serial_port_monitor,
-            controls_widget,
-        )
-        controls_layout.addWidget(
-            self._movement_control,
-            1,
-            alignment=Qt.AlignmentFlag.AlignTop,
-        )
-        right_controls_widget = QWidget(controls_widget)
-        right_controls_layout = QVBoxLayout(right_controls_widget)
-        right_controls_layout.setContentsMargins(0, 0, 0, 0)
-        right_controls_layout.setSpacing(16)
-        self._keyboard_movement_control = KeyboardMovementControl(
-            self._gcode_controller,
-            self._serial_port_monitor,
-            right_controls_widget,
-        )
-        right_controls_layout.addWidget(self._keyboard_movement_control)
-        self._custom_message_control = CustomMessageControl(
-            self._serial_port_monitor,
-            right_controls_widget,
-        )
-        right_controls_layout.addWidget(self._custom_message_control)
-        right_controls_layout.addStretch(1)
-        controls_layout.addWidget(right_controls_widget, 1)
-        content_splitter = QSplitter(
-            Qt.Orientation.Vertical,
-            main_container_widget,
-        )
-        content_splitter.setChildrenCollapsible(False)
-        content_splitter.setHandleWidth(8)
-        content_splitter.addWidget(controls_widget)
-        self._terminal_widget = TerminalWidget(content_splitter)
-        content_splitter.addWidget(self._terminal_widget)
-        content_splitter.setStretchFactor(0, 1)
-        content_splitter.setStretchFactor(1, 0)
-        content_splitter.setSizes([1_000, TerminalWidget.INITIAL_HEIGHT])
-        main_container_layout.addWidget(content_splitter)
-        layout.addWidget(main_container_widget, 1)
-        # Version footer
-        version_label = QLabel(f"Version {get_current_version()}", central_widget)
-        version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        version_label.setStyleSheet("font-size: 13px;")
-        layout.addWidget(version_label)
-
-    def _connect_application_signals(self) -> None:
-        self._serial_port_monitor_signals = SerialPortMonitorSignals(
-            self._serial_port_monitor,
-            self,
-        )
-        # Serial-port availability and device configuration
-        self._serial_port_monitor_signals.serial_ports_changed.connect(
-            self._device_serial_port_selector.set_available_serial_ports
+            serial_port_monitor,
         )
         self._device_serial_port_selector.configuration_changed.connect(
             self._serial_communication_control.handle_device_configuration_changed
         )
-        # Serial-connection state
-        self._serial_port_monitor_signals.serial_connection_changed.connect(
-            self._serial_communication_control.handle_serial_connection_changed
+        self._movement_control = MovementControl(gcode_controller, serial_port_monitor)
+        self._keyboard_movement_control = KeyboardMovementControl(
+            gcode_controller,
+            serial_port_monitor,
         )
-        self._serial_port_monitor_signals.serial_connection_changed.connect(
-            self._movement_control.handle_serial_connection_changed
+        self._custom_message_control = CustomMessageControl(serial_port_monitor)
+        for column_widgets in (
+            (self._device_serial_port_selector, self._serial_communication_control),
+            (self._movement_control,),
+            (self._keyboard_movement_control, self._custom_message_control),
+        ):
+            controls_layout.addWidget(_create_column(*column_widgets), 1)
+        content_splitter.addWidget(controls_widget)
+        self._terminal_widget = TerminalWidget()
+        content_splitter.addWidget(self._terminal_widget)
+        content_splitter.setStretchFactor(0, 1)
+        content_splitter.setSizes([1_000, TerminalWidget.INITIAL_HEIGHT])
+        layout.addWidget(content_splitter, 1)
+        # Version footer
+        version_label = QLabel(f"Version {get_current_version()}")
+        version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        version_label.setStyleSheet("font-size: 13px;")
+        layout.addWidget(version_label)
+
+    def _connect_serial_port_monitor(self, serial_port_monitor: SerialPortMonitor) -> None:
+        """Show the current ports, then forward later monitor events to the widgets."""
+        self._serial_port_monitor_signals = SerialPortMonitorSignals(serial_port_monitor, self)
+        signals = self._serial_port_monitor_signals
+        signals.serial_ports_changed.connect(
+            self._device_serial_port_selector.set_available_serial_ports
         )
-        self._serial_port_monitor_signals.serial_connection_changed.connect(
-            self._keyboard_movement_control.handle_serial_connection_changed
-        )
-        self._serial_port_monitor_signals.serial_connection_changed.connect(
-            self._custom_message_control.handle_serial_connection_changed
-        )
-        # Serial-port activity
-        self._serial_port_monitor_signals.serial_activity.connect(
-            self._terminal_widget.append_serial_activity
-        )
+        for control in (
+            self._serial_communication_control,
+            self._movement_control,
+            self._keyboard_movement_control,
+            self._custom_message_control,
+        ):
+            signals.serial_connection_changed.connect(control.handle_serial_connection_changed)
+        signals.serial_activity.connect(self._terminal_widget.append_serial_activity)
         # Read the ports right before subscribing, so later changes arrive as events after these
-        for port in self._serial_port_monitor.serial_ports:
+        for port in serial_port_monitor.serial_ports:
             self._terminal_widget.append_serial_activity(
                 SerialActivity.PORT_DETECTED, port.device, format_serial_port(port)
             )
-        self._serial_port_monitor_signals.connect_to_monitor()
+        signals.connect_to_monitor()
 
     def _configure_shortcuts(self) -> None:
         """Configure application-level restart and quit shortcuts."""
-        for sequence in ("Ctrl+R", "Meta+R"):
-            shortcut = QShortcut(QKeySequence(sequence), self)
-            shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
-            shortcut.activated.connect(self._restart)
-            self._shortcuts.append(shortcut)
-        for sequence in ("Ctrl+Q", "Meta+Q"):
-            shortcut = QShortcut(QKeySequence(sequence), self)
-            shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
-            shortcut.activated.connect(self.close)
-            self._shortcuts.append(shortcut)
-
-    def center_on_screen(self) -> None:
-        """Center the window on the screen containing the mouse cursor."""
-        screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
-        if screen is None:
-            return
-        window_frame = self.frameGeometry()
-        window_frame.moveCenter(screen.availableGeometry().center())
-        self.move(window_frame.topLeft())
-
-    def check_for_updates_on_startup(self) -> None:
-        """Check for a new release without showing current-version or error dialogs."""
-        self._release_update_window.check_for_updates_on_startup()
+        # Parented to the window, so Qt keeps the shortcuts alive
+        shortcut_actions = (
+            (("Ctrl+R", "Meta+R"), self._restart),
+            (("Ctrl+Q", "Meta+Q"), self.close),
+        )
+        for sequences, action in shortcut_actions:
+            for sequence in sequences:
+                shortcut = QShortcut(QKeySequence(sequence), self)
+                shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
+                shortcut.activated.connect(action)
 
     def disconnect_core_events(self) -> None:
         """Stop forwarding core events to this window's widgets."""
@@ -235,7 +173,17 @@ class MainWindow(QMainWindow):
         logger.info("Restart requested")
         QApplication.exit(RESTART_EXIT_CODE)
 
-    def _open_help_window(self) -> None:
-        if self._help_window is None:
-            self._help_window = HelpWindow(initial_manual_id="getting-started", parent=self)
-        self._help_window.show_window()
+
+# --------------------------------------------------------------------------------------------------
+# Layout helpers
+# --------------------------------------------------------------------------------------------------
+def _create_column(*widgets: QWidget) -> QWidget:
+    """Stack widgets top-aligned in a borderless column."""
+    column = QWidget()
+    column_layout = QVBoxLayout(column)
+    column_layout.setContentsMargins(0, 0, 0, 0)
+    column_layout.setSpacing(16)
+    for widget in widgets:
+        column_layout.addWidget(widget)
+    column_layout.addStretch(1)
+    return column
