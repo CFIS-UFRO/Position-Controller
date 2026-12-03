@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.core.logging import logger
-from src.core.serial_port_monitor import SerialPortMonitor
+from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
 from src.gui.widgets.badge_widget import BadgeWidget
 from src.gui.widgets.device_serial_port_selector import DeviceSerialPortSelector
 from src.gui.widgets.help_group_box import HelpGroupBox
@@ -137,7 +137,7 @@ class SerialCommunicationControl(HelpGroupBox):
             status, color, tooltip = self._get_device_status(device_port)
             serial_port = serial_ports_by_device_port.get(device_port)
             label_text = (
-                SerialPortMonitor.format_serial_port(serial_port)
+                format_serial_port(serial_port)
                 if serial_port is not None
                 else device_port
             )

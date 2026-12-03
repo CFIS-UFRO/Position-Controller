@@ -26,6 +26,15 @@ def _get_available_serial_ports() -> list[ListPortInfo]:
     return sorted(list_ports.comports()) + [_LOOPBACK_PORT]
 
 # --------------------------------------------------------------------------------------------------
+def format_serial_port(port: ListPortInfo) -> str:
+    """Return a user-facing serial-port label."""
+    if port.device == _LOOPBACK_PORT.device:
+        return _LOOPBACK_PORT_LABEL
+    if port.description and port.description != "n/a":
+        return f"{port.description} ({port.device})"
+    return port.device
+
+# --------------------------------------------------------------------------------------------------
 # Port monitoring
 # --------------------------------------------------------------------------------------------------
 _Command = tuple[Callable[..., object], tuple[object, ...], Future]
@@ -131,7 +140,7 @@ class SerialPortMonitor:
         self._commands.put((function, args, future))
         return future.result()
 
-    # Worker thread
+    # Worker thread: loop
     def _run(self) -> None:
         next_scan_time = time.monotonic() + self.SCAN_INTERVAL_SECONDS
         while True:
@@ -160,6 +169,7 @@ class SerialPortMonitor:
         except Exception:
             logger.exception("Serial-port monitor step failed")
 
+    # Worker thread: ports and connections
     def _scan_ports(self) -> None:
         previous_ports = self._ports
         self._ports = _get_available_serial_ports()
@@ -169,10 +179,10 @@ class SerialPortMonitor:
             return
         for port in self._ports:
             if port.device not in previous_device_ports:
-                logger.info(f"Serial port connected: {self.format_serial_port(port)}")
+                logger.info(f"Serial port connected: {format_serial_port(port)}")
         for port in previous_ports:
             if port.device not in current_device_ports:
-                logger.info(f"Serial port disconnected: {self.format_serial_port(port)}")
+                logger.info(f"Serial port disconnected: {format_serial_port(port)}")
                 self._close(port.device)
         self.serial_ports_changed.emit(list(self._ports))
 
@@ -224,6 +234,7 @@ class SerialPortMonitor:
         logger.error(f"{error_message} ({device_port})")
         self._close(device_port)
 
+    # Worker thread: data transfer
     def _write(self, data: bytes, device_ports: list[str] | None) -> list[str]:
         target_device_ports = list(self._connections) if device_ports is None else device_ports
         message = data.decode("utf-8", errors="replace")
@@ -255,17 +266,7 @@ class SerialPortMonitor:
             message = complete_data.decode("utf-8", errors="replace")
             self._log_serial_data("RX", device_port, message)
 
-    # Formatting
     @staticmethod
     def _log_serial_data(direction: str, device_port: str, message: str) -> None:
         for message_line in message.splitlines():
             logger.info(f"[{direction}] [{device_port}] {message_line}")
-
-    @staticmethod
-    def format_serial_port(port: ListPortInfo) -> str:
-        """Return a user-facing serial-port label."""
-        if port.device == _LOOPBACK_PORT.device:
-            return _LOOPBACK_PORT_LABEL
-        if port.description and port.description != "n/a":
-            return f"{port.description} ({port.device})"
-        return port.device

@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 )
 from serial.tools.list_ports_common import ListPortInfo
 
-from src.core.serial_port_monitor import SerialPortMonitor
+from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
 from src.gui.widgets.help_group_box import HelpGroupBox
 
 # --------------------------------------------------------------------------------------------------
@@ -222,14 +222,14 @@ class DeviceSerialPortSelector(HelpGroupBox):
                     if port.device in reserved_device_ports:
                         continue
                     selector.addItem(
-                        SerialPortMonitor.format_serial_port(port),
+                        format_serial_port(port),
                         port.device,
                     )
                 if selected_device_port is not None:
                     selector.setCurrentIndex(selector.findData(selected_device_port))
                 elif remembered_port is not None:
                     selector.addItem(
-                        f"[Disconnected] {SerialPortMonitor.format_serial_port(remembered_port)}",
+                        f"[Disconnected] {format_serial_port(remembered_port)}",
                         remembered_port.device,
                     )
                     selector.setCurrentIndex(selector.count() - 1)
