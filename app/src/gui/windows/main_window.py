@@ -1,7 +1,5 @@
 """Main application window and top-level actions."""
 
-from collections.abc import Callable
-
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QCloseEvent, QCursor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
@@ -16,7 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.config import APP_NAME
+from src.config import APP_NAME, RESTART_EXIT_CODE
 from src.core.gcode_controller import GCodeController
 from src.core.logging import logger
 from src.core.releases import get_current_version
@@ -41,22 +39,16 @@ class MainWindow(QMainWindow):
         self,
         serial_port_monitor: SerialPortMonitor,
         gcode_controller: GCodeController,
-        restart_callback: Callable[[], None],
-        quit_callback: Callable[[], None] | None = None,
     ) -> None:
         super().__init__()
-        # Application lifecycle callbacks
-        self._restart_callback = restart_callback
-        self._quit_callback = quit_callback
         # Child windows and core services
         self._help_window: HelpWindow | None = None
-        self._release_update_window = ReleaseUpdateWindow(restart_callback, self)
+        self._release_update_window = ReleaseUpdateWindow(self._restart, self)
         self._serial_port_monitor = serial_port_monitor
         self._gcode_controller = gcode_controller
         self._serial_port_monitor_signals = SerialPortMonitorSignals(serial_port_monitor, self)
-        # Shortcut and shutdown state
+        # Shortcuts
         self._shortcuts: list[QShortcut] = []
-        self._closing_from_action = False
         # Window metadata and initial layout
         self.setWindowTitle(APP_NAME)
         self.resize(1_200, 640)
@@ -195,12 +187,12 @@ class MainWindow(QMainWindow):
         for sequence in ("Ctrl+R", "Meta+R"):
             shortcut = QShortcut(QKeySequence(sequence), self)
             shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
-            shortcut.activated.connect(self._restart_callback)
+            shortcut.activated.connect(self._restart)
             self._shortcuts.append(shortcut)
         for sequence in ("Ctrl+Q", "Meta+Q"):
             shortcut = QShortcut(QKeySequence(sequence), self)
             shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
-            shortcut.activated.connect(self._quit)
+            shortcut.activated.connect(self.close)
             self._shortcuts.append(shortcut)
 
     def center_on_screen(self) -> None:
@@ -216,29 +208,19 @@ class MainWindow(QMainWindow):
         """Check for a new release without showing current-version or error dialogs."""
         self._release_update_window.check_for_updates_on_startup()
 
-    def stop_serial_communication(self) -> None:
-        """Close all active serial-port connections."""
-        self._serial_communication_control.stop_communication()
-
     def disconnect_core_events(self) -> None:
         """Stop forwarding core events to this window's widgets."""
         self._serial_port_monitor_signals.disconnect_from_monitor()
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        """Route window-manager closes through the configured quit callback."""
-        if self._quit_callback is None or self._closing_from_action:
-            event.accept()
-            return
-        event.ignore()
-        self._closing_from_action = True
-        self._quit_callback()
+        """Log the quit; closing the last main window ends the event loop with exit code 0."""
+        logger.info("Quit requested")
+        super().closeEvent(event)
 
-    def _quit(self) -> None:
-        self._closing_from_action = True
-        if self._quit_callback is not None:
-            self._quit_callback()
-            return
-        self.close()
+    def _restart(self) -> None:
+        """End the event loop with the exit code that makes the launcher start the app again."""
+        logger.info("Restart requested")
+        QApplication.exit(RESTART_EXIT_CODE)
 
     def _open_help_window(self) -> None:
         if self._help_window is None:
