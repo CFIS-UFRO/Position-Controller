@@ -132,7 +132,6 @@ class KeyboardMovementControl(HelpGroupBox):
             y_direction * self._y_distance_selector.value(),
             z_direction * self._z_distance_selector.value(),
             self._speed_selector.value(),
-            force_mode=True,
         )
 
     @Slot(int)
