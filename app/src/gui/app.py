@@ -10,7 +10,6 @@ from src.config import APP_NAME, ORGANIZATION_NAME
 from src.core.gcode_controller import GCodeController
 from src.core.serial_port_monitor import SerialPortMonitor
 from src.gui.paths import ICON_FILE_PATH
-from src.gui.utils.qt_log_handler import install_qt_log_handler
 from src.gui.windows.main_window import MainWindow
 
 # --------------------------------------------------------------------------------------------------
@@ -18,7 +17,6 @@ from src.gui.windows.main_window import MainWindow
 # --------------------------------------------------------------------------------------------------
 def run_gui(serial_port_monitor: SerialPortMonitor, gcode_controller: GCodeController) -> int:
     """Create the Qt application and run its event loop on top of running core services."""
-    install_qt_log_handler()
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setOrganizationName(ORGANIZATION_NAME)

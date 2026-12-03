@@ -6,22 +6,24 @@
 </head>
 <body>
   <h1>Terminal</h1>
-  <p>Use the terminal to follow application activity, including connection changes, warnings, errors, messages sent to devices, and device replies.</p>
-  <p>Each line shows the time, log level, and message.</p>
-  <h2>Log Levels</h2>
+  <p>Use the terminal to follow serial-port activity: ports being detected or removed, connections opening and closing, port errors, messages sent to devices, and device replies.</p>
+  <p>Each line starts with the time it was shown. When the application starts, the terminal lists the serial ports that are already available.</p>
+  <h2>Port Events</h2>
+  <p>Port events appear in blue:</p>
   <ul>
-    <li><code>INFO</code>: normal application, connection, or serial communication activity.</li>
-    <li><code>WARNING</code>: something unexpected happened, but the application can continue.</li>
-    <li><code>ERROR</code>: an operation failed.</li>
-    <li><code>CRITICAL</code>: a serious application error occurred.</li>
+    <li><code>Port detected: name (port)</code>: a serial port became available.</li>
+    <li><code>Port removed: name (port)</code>: a serial port is no longer available.</li>
+    <li><code>Port opened at baud rate: port</code>: the application connected to that serial port.</li>
+    <li><code>Port closed: port</code>: the application disconnected from that serial port.</li>
   </ul>
+  <p>Port errors appear in red as <code>Port error: details (port)</code>. A port that fails to read or write is closed afterwards.</p>
   <h2>Serial Messages</h2>
-  <p>Serial communication appears as an <code>INFO</code> entry with additional labels:</p>
   <ul>
     <li><code>[TX] [port] message</code>: a message sent to the device on that serial port.</li>
     <li><code>[RX] [port] message</code>: a message received from the device on that serial port.</li>
   </ul>
   <p>TX and RX lines use distinct green colors so they are easy to identify.</p>
+  <p>Other application messages are not shown here; they are written to the application log.</p>
   <p>Drag the divider above the terminal to make it taller or shorter.</p>
   <p>The terminal keeps the latest 500 lines, so older entries disappear as new ones arrive.</p>
 </body>

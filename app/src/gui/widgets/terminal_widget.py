@@ -1,6 +1,6 @@
 """Bounded terminal-style serial communication display."""
 
-from PySide6.QtCore import QDateTime, Qt, Slot
+from PySide6.QtCore import QDateTime, Slot
 from PySide6.QtGui import QColor, QFontDatabase, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QPlainTextEdit,
@@ -9,28 +9,24 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.gui.utils.qt_log_handler import qt_log_handler
+from src.core.serial_port_monitor import SerialActivity
 from src.gui.widgets.help_group_box import HelpGroupBox
 
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
 class TerminalWidget(HelpGroupBox):
-    """Display timestamped log records in a bounded terminal view."""
+    """Display timestamped serial-port activity in a bounded terminal view."""
 
     MAXIMUM_LINE_COUNT = 500
     INITIAL_HEIGHT = 250
     MINIMUM_HEIGHT = 96
     DEFAULT_TEXT_COLOR = "#E0E0E0"
-    EVENT_TEXT_COLORS = {
-        "INFO": "#40C4FF",
-        "WARNING": "#FFD740",
-        "ERROR": "#FF5252",
-        "CRITICAL": "#FF4081",
-    }
-    SERIAL_MESSAGE_TEXT_COLORS = {
-        "[TX] ": "#B2FF59",
-        "[RX] ": "#00E676",
+    EVENT_TEXT_COLOR = "#40C4FF"
+    ACTIVITY_TEXT_COLORS = {
+        SerialActivity.FAILED: "#FF5252",
+        SerialActivity.TX: "#B2FF59",
+        SerialActivity.RX: "#00E676",
     }
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -58,37 +54,36 @@ class TerminalWidget(HelpGroupBox):
             "}"
         )
         layout.addWidget(self._output)
-        qt_log_handler.emitter.message_logged.connect(
-            self.append_message,
-            Qt.ConnectionType.QueuedConnection,
-        )
 
-    @Slot(float, str, str)
-    def append_message(self, created_at: float, level_name: str, message: str) -> None:
-        """Append one or more formatted log lines and scroll to the newest."""
-        timestamp = QDateTime.fromMSecsSinceEpoch(
-            int(created_at * 1_000)
-        ).toString("HH:mm:ss")
-        message_lines = message.splitlines() or [""]
-        normalized_level_name = level_name.upper()
+    @Slot(object, str, str)
+    def append_serial_activity(self, activity: SerialActivity, device_port: str, text: str) -> None:
+        """Append one serial-port activity as timestamped lines and scroll to the newest."""
+        timestamp = QDateTime.currentDateTime().toString("HH:mm:ss")
+        text_format = QTextCharFormat()
+        text_format.setForeground(
+            QColor(self.ACTIVITY_TEXT_COLORS.get(activity, self.EVENT_TEXT_COLOR))
+        )
         cursor = self._output.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.End)
-        for message_line in message_lines:
-            text_color = self.EVENT_TEXT_COLORS.get(
-                normalized_level_name,
-                self.DEFAULT_TEXT_COLOR,
-            )
-            for prefix, serial_text_color in self.SERIAL_MESSAGE_TEXT_COLORS.items():
-                if message_line.startswith(prefix):
-                    text_color = serial_text_color
-                    break
-            text_format = QTextCharFormat()
-            text_format.setForeground(QColor(text_color))
+        for line in self._format_activity(activity, device_port, text):
             if not self._output.document().isEmpty():
                 cursor.insertBlock()
-            cursor.insertText(
-                f"[{timestamp}] [{level_name}] {message_line}",
-                text_format,
-            )
+            cursor.insertText(f"[{timestamp}] {line}", text_format)
         vertical_scroll_bar = self._output.verticalScrollBar()
         vertical_scroll_bar.setValue(vertical_scroll_bar.maximum())
+
+    @staticmethod
+    def _format_activity(activity: SerialActivity, device_port: str, text: str) -> list[str]:
+        match activity:
+            case SerialActivity.TX | SerialActivity.RX:
+                return [f"[{activity.value}] [{device_port}] {line}" for line in text.splitlines()]
+            case SerialActivity.PORT_DETECTED:
+                return [f"Port detected: {text}"]
+            case SerialActivity.PORT_REMOVED:
+                return [f"Port removed: {text}"]
+            case SerialActivity.OPENED:
+                return [f"Port opened at {text}: {device_port}"]
+            case SerialActivity.CLOSED:
+                return [f"Port closed: {device_port}"]
+            case SerialActivity.FAILED:
+                return [f"Port error: {text} ({device_port})"]

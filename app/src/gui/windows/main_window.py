@@ -18,7 +18,7 @@ from src.config import APP_NAME, RESTART_EXIT_CODE
 from src.core.gcode_controller import GCodeController
 from src.core.logging import logger
 from src.core.releases import get_current_version
-from src.core.serial_port_monitor import SerialPortMonitor
+from src.core.serial_port_monitor import SerialActivity, SerialPortMonitor, format_serial_port
 from src.gui.utils.serial_port_monitor_signals import SerialPortMonitorSignals
 from src.gui.widgets.custom_message_control import CustomMessageControl
 from src.gui.widgets.device_serial_port_selector import DeviceSerialPortSelector
@@ -46,6 +46,8 @@ class MainWindow(QMainWindow):
         self._release_update_window = ReleaseUpdateWindow(self._restart, self)
         self._serial_port_monitor = serial_port_monitor
         self._gcode_controller = gcode_controller
+        # Read the ports before subscribing, so later changes arrive as events after these
+        initial_serial_ports = serial_port_monitor.serial_ports
         self._serial_port_monitor_signals = SerialPortMonitorSignals(serial_port_monitor, self)
         # Shortcuts
         self._shortcuts: list[QShortcut] = []
@@ -53,6 +55,10 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(APP_NAME)
         self.resize(1_200, 640)
         self._build_content()
+        for port in initial_serial_ports:
+            self._terminal_widget.append_serial_activity(
+                SerialActivity.PORT_DETECTED, port.device, format_serial_port(port)
+            )
         # Application controls
         self._connect_application_signals()
         self._configure_shortcuts()
@@ -180,6 +186,10 @@ class MainWindow(QMainWindow):
         )
         self._serial_port_monitor_signals.serial_connection_changed.connect(
             self._custom_message_control.handle_serial_connection_changed
+        )
+        # Serial-port activity
+        self._serial_port_monitor_signals.serial_activity.connect(
+            self._terminal_widget.append_serial_activity
         )
 
     def _configure_shortcuts(self) -> None:
