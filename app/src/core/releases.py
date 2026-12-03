@@ -25,8 +25,8 @@ GITHUB_LATEST_RELEASE_API_URL = (
 # Data models
 # --------------------------------------------------------------------------------------------------
 @dataclass(frozen=True)
-class ReleaseUpdate:
-    """Resolved update metadata for the latest published release."""
+class UpdateCheckResult:
+    """Latest published release compared against the installed version."""
 
     current_version: str
     latest_version: str
@@ -55,7 +55,7 @@ def get_current_version() -> str:
 # --------------------------------------------------------------------------------------------------
 # Application updates
 # --------------------------------------------------------------------------------------------------
-def get_latest_release_update() -> ReleaseUpdate:
+def check_for_updates() -> UpdateCheckResult:
     """Fetch the latest release metadata and resolve available update information."""
     current_version = get_current_version()
     logger.info(f"Checking for updates. Current version: {current_version}")
@@ -65,7 +65,7 @@ def get_latest_release_update() -> ReleaseUpdate:
     }
     metadata = _fetch_json(asset_urls[".json"], "application/octet-stream")
     logger.info(f"Latest published version: {metadata['version']}")
-    return ReleaseUpdate(
+    return UpdateCheckResult(
         current_version=current_version,
         latest_version=metadata["version"],
         archive_sha256=metadata["archive_sha256"],
@@ -73,17 +73,17 @@ def get_latest_release_update() -> ReleaseUpdate:
         releases=metadata["releases"],
     )
 # --------------------------------------------------------------------------------------------------
-def install_release_update(release_update: ReleaseUpdate) -> None:
+def install_update(check_result: UpdateCheckResult) -> None:
     """Download, verify, and extract the selected update into the project root."""
     logger.info(
-        f"Installing release update: {release_update.current_version} -> "
-        f"{release_update.latest_version}"
+        f"Installing release update: {check_result.current_version} -> "
+        f"{check_result.latest_version}"
     )
-    archive_file_path = get_tmp_file_path(release_update.archive_url.rsplit("/", 1)[-1])
+    archive_file_path = get_tmp_file_path(check_result.archive_url.rsplit("/", 1)[-1])
     logger.info(f"Downloading release archive: {archive_file_path.name}")
     try:
         with (
-            _open_url(release_update.archive_url, "application/octet-stream", timeout=120) as response,
+            _open_url(check_result.archive_url, "application/octet-stream", timeout=120) as response,
             archive_file_path.open("wb") as output_file,
         ):
             shutil.copyfileobj(response, output_file)
@@ -91,10 +91,10 @@ def install_release_update(release_update: ReleaseUpdate) -> None:
         raise RuntimeError(f"Could not download release archive: {archive_file_path.name}") from exc
     with archive_file_path.open("rb") as archive_file:
         actual_sha256 = hashlib.file_digest(archive_file, "sha256").hexdigest()
-    if actual_sha256 != release_update.archive_sha256:
+    if actual_sha256 != check_result.archive_sha256:
         raise ValueError("Downloaded release archive failed SHA-256 verification.")
     _extract_archive(archive_file_path)
-    logger.info(f"Installed release update: {release_update.latest_version}")
+    logger.info(f"Installed release update: {check_result.latest_version}")
 
 # --------------------------------------------------------------------------------------------------
 # Internal helpers

@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 from src.core.config import APP_NAME
 from src.core.logging import logger
 from src.core.paths import PROJECT_DIR
-from src.core.releases import ReleaseUpdate, install_release_update
+from src.core.releases import UpdateCheckResult, install_update
 from src.gui.utils.release_update_checker import ReleaseUpdateChecker
 from src.gui.widgets.release_update_details import ReleaseUpdateDetails
 
@@ -35,7 +35,7 @@ class ReleaseUpdateWindow(QDialog):
     ) -> None:
         super().__init__(parent)
         # Update state
-        self._release_update: ReleaseUpdate | None = None
+        self._check_result: UpdateCheckResult | None = None
         self._restart_callback = restart_callback
         self._updates_disabled_by_git = (PROJECT_DIR / ".git").exists()
         self._silent_check = False
@@ -111,10 +111,10 @@ class ReleaseUpdateWindow(QDialog):
         if sys.platform != "darwin":
             self.activateWindow()
 
-    @Slot(ReleaseUpdate)
-    def _handle_check_success(self, release_update: ReleaseUpdate) -> None:
-        self._show_release_details(release_update)
-        if self._silent_check and release_update.is_update_available:
+    @Slot(UpdateCheckResult)
+    def _handle_check_success(self, check_result: UpdateCheckResult) -> None:
+        self._show_release_details(check_result)
+        if self._silent_check and check_result.is_update_available:
             self.show_window()
 
     @Slot(str)
@@ -124,7 +124,7 @@ class ReleaseUpdateWindow(QDialog):
             QMessageBox.warning(self, "Updates unavailable", error_message)
 
     def _show_status_state(self, message: str) -> None:
-        self._release_update = None
+        self._check_result = None
         if self._details is not None:
             self._details.setParent(None)
             self._details.deleteLater()
@@ -134,10 +134,10 @@ class ReleaseUpdateWindow(QDialog):
         self._update_button.setEnabled(False)
         self._close_button.setDefault(True)
 
-    def _show_release_details(self, release_update: ReleaseUpdate) -> None:
-        self._release_update = release_update
+    def _show_release_details(self, check_result: UpdateCheckResult) -> None:
+        self._check_result = check_result
         self._status_label.hide()
-        self._details = ReleaseUpdateDetails(release_update, self)
+        self._details = ReleaseUpdateDetails(check_result, self)
         self._layout.insertWidget(0, self._details, 1)
         self._update_button.setEnabled(self._can_install_update)
         self._close_button.setDefault(not self._can_install_update)
@@ -145,18 +145,18 @@ class ReleaseUpdateWindow(QDialog):
     @property
     def _can_install_update(self) -> bool:
         return (
-            self._release_update is not None
-            and self._release_update.is_update_available
+            self._check_result is not None
+            and self._check_result.is_update_available
             and not self._updates_disabled_by_git
         )
 
     def _handle_update_clicked(self) -> None:
-        if self._release_update is None:
+        if self._check_result is None:
             return
         answer = QMessageBox.question(
             self,
             "Install update",
-            f"Install {APP_NAME} {self._release_update.latest_version} and restart the application?",
+            f"Install {APP_NAME} {self._check_result.latest_version} and restart the application?",
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
@@ -164,7 +164,7 @@ class ReleaseUpdateWindow(QDialog):
         self._update_button.setText("Updating...")
         QApplication.processEvents()
         try:
-            install_release_update(self._release_update)
+            install_update(self._check_result)
         except Exception as exc:
             logger.exception("Update installation failed")
             self._update_button.setText("Install update")
