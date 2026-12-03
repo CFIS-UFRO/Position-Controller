@@ -4,7 +4,7 @@ from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QPushButton, QSizePolicy, QWidget
 
-from src.gui.paths import get_help_icon_file_path
+from src.gui.paths import HELP_BLACK_ICON_FILE_PATH, HELP_WHITE_ICON_FILE_PATH
 from src.gui.utils.colors import is_dark_mode
 from src.gui.windows.help_window import HelpWindow
 
@@ -46,7 +46,7 @@ class HelpButton(QPushButton):
         super().changeEvent(event)
 
     def _configure_icon(self) -> None:
-        icon_file_path = get_help_icon_file_path(is_dark_mode())
+        icon_file_path = HELP_WHITE_ICON_FILE_PATH if is_dark_mode() else HELP_BLACK_ICON_FILE_PATH
         if icon_file_path.exists():
             self.setIcon(QIcon(str(icon_file_path)))
 

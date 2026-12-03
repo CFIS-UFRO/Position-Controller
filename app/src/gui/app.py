@@ -10,7 +10,7 @@ from src.core.config import APP_NAME, ORGANIZATION_NAME, RESTART_EXIT_CODE
 from src.core.gcode_controller import GCodeController
 from src.core.logging import logger
 from src.core.serial_port_monitor import SerialPortMonitor
-from src.gui.paths import get_icon_file_path
+from src.gui.paths import ICON_FILE_PATH
 from src.gui.utils.qt_log_handler import install_qt_log_handler
 from src.gui.windows.main_window import MainWindow
 
@@ -38,7 +38,7 @@ def run_gui(serial_port_monitor: SerialPortMonitor, gcode_controller: GCodeContr
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setOrganizationName(ORGANIZATION_NAME)
-    app.setWindowIcon(QIcon(str(get_icon_file_path())))
+    app.setWindowIcon(QIcon(str(ICON_FILE_PATH)))
     window = MainWindow(
         serial_port_monitor,
         gcode_controller,
