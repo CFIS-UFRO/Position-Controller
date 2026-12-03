@@ -1,6 +1,5 @@
 """Release update dialog and installation action."""
 
-import sys
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt, Slot
@@ -20,6 +19,7 @@ from src.core.logging import logger
 from src.core.paths import PROJECT_DIR
 from src.core.releases import UpdateCheckResult, install_update
 from src.gui.utils.release_update_checker import ReleaseUpdateChecker
+from src.gui.utils.windows import bring_to_front
 from src.gui.widgets.release_update_details import ReleaseUpdateDetails
 
 # --------------------------------------------------------------------------------------------------
@@ -99,23 +99,13 @@ class ReleaseUpdateWindow(QDialog):
             self._show_status_state("Obtaining release information...")
             self._update_checker.start()
         if not silent:
-            self.show_window()
-
-    def show_window(self) -> None:
-        """Show, raise, and activate the update dialog."""
-        if self.isMinimized():
-            self.showNormal()
-        else:
-            self.show()
-        self.raise_()
-        if sys.platform != "darwin":
-            self.activateWindow()
+            bring_to_front(self)
 
     @Slot(UpdateCheckResult)
     def _handle_check_success(self, check_result: UpdateCheckResult) -> None:
         self._show_release_details(check_result)
         if self._silent_check and check_result.is_update_available:
-            self.show_window()
+            bring_to_front(self)
 
     @Slot(str)
     def _handle_check_failure(self, error_message: str) -> None:
