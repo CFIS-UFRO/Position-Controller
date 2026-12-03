@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 
 from src.core.config import APP_NAME
 from src.core.logging import logger
-from src.core.main import Core
+from src.core.services import Services
 from src.gui.utils.serial_port_monitor_signals import SerialPortMonitorSignals
 from src.gui.widgets.custom_message_control import CustomMessageControl
 from src.gui.widgets.device_serial_port_selector import DeviceSerialPortSelector
@@ -37,7 +37,7 @@ class MainWindow(QMainWindow):
 
     def __init__(
         self,
-        core: Core,
+        services: Services,
         restart_callback: Callable[[], None] | None = None,
         quit_callback: Callable[[], None] | None = None,
     ) -> None:
@@ -48,18 +48,17 @@ class MainWindow(QMainWindow):
         # Child windows and core services
         self._help_window: HelpWindow | None = None
         self._release_update_window: ReleaseUpdateWindow | None = None
-        self._core = core
-        self._serial_port_monitor = core.serial_port_monitor
-        self._gcode_controller = core.gcode_controller
+        self._serial_port_monitor = services.serial_port_monitor
+        self._gcode_controller = services.gcode_controller
         self._serial_port_monitor_signals = SerialPortMonitorSignals(
-            core.serial_port_monitor,
+            services.serial_port_monitor,
             self,
         )
         # Shortcut and shutdown state
         self._shortcuts: list[QShortcut] = []
         self._closing_from_action = False
         # Window metadata and initial layout
-        self._version = core.version
+        self._version = services.version
         self.setWindowTitle(APP_NAME)
         self.resize(1_200, 640)
         self._build_content()

@@ -2,19 +2,19 @@
 
 import sys
 
-from src.core.main import init_core
-from src.gui.main import run_gui
+from src.core.services import init_core
+from src.gui.app import run_gui
 
 # --------------------------------------------------------------------------------------------------
 # Application
 # --------------------------------------------------------------------------------------------------
 def main() -> int:
-    """Initialize the core, then run the GUI on top of it."""
-    core = init_core()
+    """Initialize the core services, then run the GUI on top of them."""
+    services = init_core()
     try:
-        return run_gui(core)
+        return run_gui(services)
     finally:
-        core.shutdown()
+        services.shutdown()
 
 # --------------------------------------------------------------------------------------------------
 # Entrypoint

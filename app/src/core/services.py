@@ -1,4 +1,4 @@
-"""Core initialization and lifecycle."""
+"""Background services and their lifecycle."""
 
 from src.core.config import APP_NAME
 from src.core.gcode_controller import GCodeController
@@ -9,9 +9,9 @@ from src.core.serial_port_monitor import SerialPortMonitor
 from src.core.tmp import clean_tmp_dir
 
 # --------------------------------------------------------------------------------------------------
-# Core
+# Services
 # --------------------------------------------------------------------------------------------------
-class Core:
+class Services:
     """Own and drive the application services.
 
     Call ``start`` once and ``shutdown`` before exiting.
@@ -39,9 +39,9 @@ class Core:
 # --------------------------------------------------------------------------------------------------
 # Initialization
 # --------------------------------------------------------------------------------------------------
-def init_core() -> Core:
-    """Configure logging and temporary files, then build the application core."""
+def init_core() -> Services:
+    """Configure logging and temporary files, then build the application services."""
     init_logging()
     clean_tmp_dir()
     logger.info(f"Starting {APP_NAME}...")
-    return Core()
+    return Services()
