@@ -4,14 +4,14 @@ import shutil
 from pathlib import Path
 
 from src.core.logging import logger
-from src.core.paths import get_tmp_dir_path
+from src.core.paths import TMP_DIR
 
 # --------------------------------------------------------------------------------------------------
 # Temporary files
 # --------------------------------------------------------------------------------------------------
 def get_tmp_file_path(relative_path: str) -> Path:
     """Create parent directories under tmp and return the resolved file path."""
-    full_path = get_tmp_dir_path() / relative_path
+    full_path = TMP_DIR / relative_path
     full_path.parent.mkdir(parents=True, exist_ok=True)
     return full_path
 # --------------------------------------------------------------------------------------------------
@@ -29,9 +29,8 @@ def create_file(relative_path: str, content: bytes | str, permissions: int | Non
 # --------------------------------------------------------------------------------------------------
 def clean_tmp_dir() -> bool:
     """Remove the application temporary directory and its contents."""
-    tmp_dir_path = get_tmp_dir_path()
-    if not tmp_dir_path.exists():
+    if not TMP_DIR.exists():
         return False
-    shutil.rmtree(tmp_dir_path)
-    logger.info(f"Cleaned temporary directory: {tmp_dir_path}")
+    shutil.rmtree(TMP_DIR)
+    logger.info(f"Cleaned temporary directory: {TMP_DIR}")
     return True

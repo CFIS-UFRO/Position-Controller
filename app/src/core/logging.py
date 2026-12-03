@@ -12,7 +12,7 @@ from typing import TextIO
 
 from colorlog import ColoredFormatter
 
-from src.core.paths import get_log_file_path
+from src.core.paths import LOG_FILE_PATH
 
 # --------------------------------------------------------------------------------------------------
 # Constants
@@ -73,10 +73,9 @@ class ExceptionHandler:
 # --------------------------------------------------------------------------------------------------
 def init_logging() -> Path:
     """Configure console, file, stream, warning, and exception logging."""
-    log_file_path = get_log_file_path()
     if getattr(logger, "_position_controller_initialized", False):
-        return log_file_path
-    log_file_path.parent.mkdir(parents=True, exist_ok=True)
+        return LOG_FILE_PATH
+    LOG_FILE_PATH.parent.mkdir(parents=True, exist_ok=True)
     logger.setLevel(logging.DEBUG)
     console_formatter = ColoredFormatter(
         "%(log_color)s%(asctime)s [%(levelname)s] %(message)s%(reset)s",
@@ -91,7 +90,7 @@ def init_logging() -> Path:
         datefmt="%Y-%m-%d %H:%M:%S",
     )
     file_handler = RotatingFileHandler(
-        log_file_path,
+        LOG_FILE_PATH,
         mode="a",
         maxBytes=10 * 1024 * 1024,
         backupCount=4,
@@ -105,7 +104,7 @@ def init_logging() -> Path:
     sys.excepthook = ExceptionHandler(logger)
     logging.captureWarnings(True)
     setattr(logger, "_position_controller_initialized", True)
-    return log_file_path
+    return LOG_FILE_PATH
 # --------------------------------------------------------------------------------------------------
 def log_tree(items: Sequence[str], header: str | None = None, level: int = logging.INFO) -> None:
     """Log a sequence of items using compact tree branches."""

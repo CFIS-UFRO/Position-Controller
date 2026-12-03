@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from src.core.config import APP_NAME, RESTART_EXIT_CODE
 from src.core.logging import logger
-from src.core.paths import get_project_dir_path
+from src.core.paths import PROJECT_DIR
 from src.core.releases import ReleaseUpdate, install_release_update
 from src.gui.utils.release_update_checker import ReleaseUpdateChecker
 from src.gui.widgets.release_update_details import ReleaseUpdateDetails
@@ -37,7 +37,7 @@ class ReleaseUpdateWindow(QDialog):
         # Update state
         self._release_update: ReleaseUpdate | None = None
         self._restart_callback = restart_callback
-        self._updates_disabled_by_git = (get_project_dir_path() / ".git").exists()
+        self._updates_disabled_by_git = (PROJECT_DIR / ".git").exists()
         self._silent_check = False
         self._allow_result_window = True
         self._details: ReleaseUpdateDetails | None = None

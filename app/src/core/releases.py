@@ -18,7 +18,7 @@ from src.core.config import (
     RELEASE_REPOSITORY_NAME,
 )
 from src.core.logging import logger
-from src.core.paths import get_project_dir_path, get_pyproject_file_path
+from src.core.paths import PROJECT_DIR, PYPROJECT_FILE_PATH
 from src.core.tmp import create_file, get_tmp_file_path
 
 # --------------------------------------------------------------------------------------------------
@@ -100,7 +100,7 @@ def get_pyproject_version(pyproject_file_path: Path) -> str:
 # --------------------------------------------------------------------------------------------------
 def get_current_version() -> str:
     """Return the version of the running application."""
-    return get_pyproject_version(get_pyproject_file_path())
+    return get_pyproject_version(PYPROJECT_FILE_PATH)
 # --------------------------------------------------------------------------------------------------
 def update_pyproject_version(pyproject_file_path: Path, uv_lock_file_path: Path, update_type: str) -> str:
     """Increment and write the project version in pyproject.toml and uv.lock."""
@@ -263,7 +263,7 @@ def install_release_update(release_update: ReleaseUpdate) -> Path:
     actual_sha256 = calculate_file_sha256(archive_file_path)
     if actual_sha256 != release_update.archive_sha256:
         raise ValueError("Downloaded release archive failed SHA-256 verification.")
-    extract_release_archive(archive_file_path, get_project_dir_path())
+    extract_release_archive(archive_file_path, PROJECT_DIR)
     logger.info(f"Installed release update: {release_update.latest_version}")
     return archive_file_path
 # --------------------------------------------------------------------------------------------------
