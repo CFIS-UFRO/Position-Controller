@@ -48,19 +48,11 @@ class GCodeController:
             raise ValueError("Movement values must be finite numbers.")
         if speed_mm_s <= 0:
             raise ValueError("Movement speed must be positive.")
-        x, y, z, feed_rate = (
-            self._format_number(value) for value in (x_mm, y_mm, z_mm, speed_mm_s * 60)
-        )
         self._send(
             "G21",  # Units in millimetres
             mode.value,  # G90 (absolute) or G91 (relative)
-            f"G1 X{x} Y{y} Z{z} F{feed_rate}",  # Linear move; F is in mm/min
+            f"G1 X{x_mm:.3f} Y{y_mm:.3f} Z{z_mm:.3f} F{speed_mm_s * 60:.3f}",  # F is in mm/min
         )
 
     def _send(self, *commands: str) -> None:
         self._serial_port_monitor.broadcast_write(("\n".join(commands) + "\n").encode("ascii"))
-
-    @staticmethod
-    def _format_number(value: float) -> str:
-        formatted_value = f"{value:.3f}".rstrip("0").rstrip(".")
-        return "0" if formatted_value == "-0" else formatted_value
