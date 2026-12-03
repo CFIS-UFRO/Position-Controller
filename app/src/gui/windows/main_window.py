@@ -33,7 +33,7 @@ class MainWindow(QMainWindow):
     ) -> None:
         super().__init__()
         # Child windows
-        self._help_window = HelpWindow(initial_manual_id="getting-started", parent=self)
+        self._help_window = HelpWindow(self)
         self._release_update_window = ReleaseUpdateWindow(self._restart, self)
         # Window metadata, content and controls
         self.setWindowTitle(APP_NAME)
@@ -51,7 +51,7 @@ class MainWindow(QMainWindow):
         # Header with the top-level actions
         header = AppHeader()
         header.check_for_updates_requested.connect(self._release_update_window.check_for_updates)
-        header.help_requested.connect(self._help_window.show_window)
+        header.help_requested.connect(self._help_window.show_manual)
         # Device controls on top, terminal below
         self._device_controls_panel = DeviceControlsPanel(serial_port_monitor, gcode_controller)
         self._terminal_widget = TerminalWidget()

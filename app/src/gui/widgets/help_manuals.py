@@ -32,11 +32,7 @@ MANUAL_SEARCH_TEXT_ROLE = MANUAL_ID_ROLE + 2
 class HelpManuals(QGroupBox):
     """Search, select, and display indexed HTML help manuals."""
 
-    def __init__(
-        self,
-        initial_manual_id: str | None = None,
-        parent: QWidget | None = None,
-    ) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._manuals = get_help_manuals()
@@ -87,18 +83,15 @@ class HelpManuals(QGroupBox):
                 searchable_text = re.sub(r"<[^>]+>", "", raw_html)
                 searchable_text = re.sub(r"\s+", " ", searchable_text).strip()
             item.setData(MANUAL_SEARCH_TEXT_ROLE, searchable_text)
-        if initial_manual_id is not None:
-            self.open_manual(initial_manual_id)
-        elif self._manual_list.count() > 0:
+        if self._manual_list.count() > 0:
             self._manual_list.setCurrentRow(0)
 
     def open_manual(self, manual_id: str) -> None:
         """Select a help manual by identifier."""
-        for index in range(self._manual_list.count()):
-            item = self._manual_list.item(index)
-            if item is not None and item.data(MANUAL_ID_ROLE) == manual_id:
-                self._manual_list.setCurrentItem(item)
-                return
+        item = self._find_item(MANUAL_ID_ROLE, manual_id)
+        if item is not None:
+            self._manual_list.setCurrentItem(item)
+            return
         self._manual_list.setCurrentRow(-1)
         self._manual_list.clearSelection()
         self._manual_viewer.clear()
@@ -143,12 +136,18 @@ class HelpManuals(QGroupBox):
             QDesktopServices.openUrl(url)
 
     def _select_manual_file(self, manual_file: str) -> bool:
+        item = self._find_item(MANUAL_FILE_ROLE, manual_file)
+        if item is None:
+            return False
+        self._manual_list.setCurrentItem(item)
+        return True
+
+    def _find_item(self, role: int, value: str) -> QListWidgetItem | None:
         for index in range(self._manual_list.count()):
             item = self._manual_list.item(index)
-            if item is not None and item.data(MANUAL_FILE_ROLE) == manual_file:
-                self._manual_list.setCurrentItem(item)
-                return True
-        return False
+            if item is not None and item.data(role) == value:
+                return item
+        return None
 
     def _get_manual_file_from_url(self, url: QUrl) -> str | None:
         source_path = url.toLocalFile() if url.isLocalFile() else url.toString()

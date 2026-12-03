@@ -20,7 +20,6 @@ class HelpButton(QPushButton):
     def __init__(self, manual_id: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._manual_id = manual_id
-        self._help_window: HelpWindow | None = None
         self.setFixedSize(self.BUTTON_SIZE, self.BUTTON_SIZE)
         self.setIconSize(QSize(self.ICON_SIZE, self.ICON_SIZE))
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -51,8 +50,7 @@ class HelpButton(QPushButton):
             self.setIcon(QIcon(str(icon_file_path)))
 
     def _open_help_window(self) -> None:
-        if self._help_window is None:
-            self._help_window = HelpWindow(self._manual_id, self.window())
-        else:
-            self._help_window.open_manual(self._manual_id)
-        self._help_window.show_window()
+        # Reuse the help window owned by the top-level window so every button shares one dialog
+        window = self.window()
+        help_window = window.findChild(HelpWindow) or HelpWindow(window)
+        help_window.show_manual(self._manual_id)
