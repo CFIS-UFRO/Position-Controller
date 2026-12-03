@@ -57,8 +57,9 @@ def get_current_version() -> str:
 # --------------------------------------------------------------------------------------------------
 def check_for_updates() -> UpdateCheckResult:
     """Fetch the latest release metadata and resolve available update information."""
+    logger.info("Checking for updates...")
     current_version = get_current_version()
-    logger.info(f"Checking for updates. Current version: {current_version}")
+    logger.info(f"Current version: {current_version}")
     release = _fetch_json(GITHUB_LATEST_RELEASE_API_URL, "application/vnd.github+json")
     asset_urls = {
         Path(asset["name"]).suffix: asset["browser_download_url"] for asset in release["assets"]
