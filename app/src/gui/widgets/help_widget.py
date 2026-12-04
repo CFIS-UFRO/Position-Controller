@@ -1,4 +1,4 @@
-"""Group-box container with a contextual help header."""
+"""Container with a contextual help header."""
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QVBoxLayout, QWidget
@@ -9,18 +9,21 @@ from src.gui.widgets.help_button import HelpButton
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class HelpGroupBox(QWidget):
-    """Display a manual's title and help button above an untitled content group box."""
+class HelpWidget(QWidget):
+    """Display a manual's title and help button above a content widget, framed or not."""
 
     def __init__(
         self,
         manual_id: str,
         parent: QWidget | None = None,
+        *,
+        framed: bool = True,
     ) -> None:
         super().__init__(parent)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
+        # Header with the manual title and its help button
         header_layout = QHBoxLayout()
         header_layout.setContentsMargins(8, 0, 8, 0)
         header_layout.setSpacing(6)
@@ -33,6 +36,6 @@ class HelpGroupBox(QWidget):
         )
         header_layout.addStretch(1)
         layout.addLayout(header_layout)
-        # Untitled group box that owns the section content
-        self.content_group_box = QGroupBox(self)
-        layout.addWidget(self.content_group_box)
+        # Content below the header: an untitled group box when framed, a plain widget otherwise
+        self.content_widget = QGroupBox(self) if framed else QWidget(self)
+        layout.addWidget(self.content_widget, 1)

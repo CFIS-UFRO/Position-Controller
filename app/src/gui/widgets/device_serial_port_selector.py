@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 from serial.tools.list_ports_common import ListPortInfo
 
 from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
-from src.gui.widgets.help_group_box import HelpGroupBox
+from src.gui.widgets.help_widget import HelpWidget
 
 # --------------------------------------------------------------------------------------------------
 # Device row
@@ -37,7 +37,7 @@ class _DeviceRow:
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class DeviceSerialPortSelector(HelpGroupBox):
+class DeviceSerialPortSelector(HelpWidget):
     """Select a unique serial port for each configured device."""
 
     configuration_changed = Signal()
@@ -62,24 +62,24 @@ class DeviceSerialPortSelector(HelpGroupBox):
             tuple[str, ...],
         ] | None = None
         # Label-and-control grid
-        self._grid_layout = QGridLayout(self.content_group_box)
+        self._grid_layout = QGridLayout(self.content_widget)
         self._grid_layout.setContentsMargins(8, 8, 8, 8)
         self._grid_layout.setHorizontalSpacing(6)
         self._grid_layout.setVerticalSpacing(8)
         self._grid_layout.setColumnStretch(2, 1)
         self._grid_layout.addWidget(
-            QLabel("Number of devices", self.content_group_box),
+            QLabel("Number of devices", self.content_widget),
             0,
             0,
         )
-        self._grid_layout.addWidget(QLabel(":", self.content_group_box), 0, 1)
-        self._device_count_selector = QSpinBox(self.content_group_box)
+        self._grid_layout.addWidget(QLabel(":", self.content_widget), 0, 1)
+        self._device_count_selector = QSpinBox(self.content_widget)
         self._device_count_selector.setRange(self.MIN_DEVICE_COUNT, self.MAX_DEVICE_COUNT)
         self._device_count_selector.setValue(self.MIN_DEVICE_COUNT)
         self._device_count_selector.valueChanged.connect(self._set_device_count)
         self._grid_layout.addWidget(self._device_count_selector, 0, 2, 1, 2)
-        self._grid_layout.addWidget(QLabel("Serial port", self.content_group_box), 1, 2)
-        self._grid_layout.addWidget(QLabel("Baud rate", self.content_group_box), 1, 3)
+        self._grid_layout.addWidget(QLabel("Serial port", self.content_widget), 1, 2)
+        self._grid_layout.addWidget(QLabel("Baud rate", self.content_widget), 1, 3)
         self._set_device_count(self._device_count_selector.value())
 
     def get_selected_device_ports(self) -> list[str | None]:
@@ -96,7 +96,7 @@ class DeviceSerialPortSelector(HelpGroupBox):
 
     def set_selection_enabled(self, enabled: bool) -> None:
         """Enable or disable the whole device selection content."""
-        self.content_group_box.setEnabled(enabled)
+        self.content_widget.setEnabled(enabled)
 
     def _set_device_count(self, device_count: int) -> None:
         # Grow or shrink from the end so existing row assignments remain stable.
@@ -109,10 +109,10 @@ class DeviceSerialPortSelector(HelpGroupBox):
     def _add_device_row(self) -> None:
         # Build one labeled selector with no remembered assignment.
         row_number = len(self._rows) + 1
-        label = QLabel(f"Device {row_number}", self.content_group_box)
-        separator = QLabel(":", self.content_group_box)
-        selector = QComboBox(self.content_group_box)
-        baud_rate_selector = QComboBox(self.content_group_box)
+        label = QLabel(f"Device {row_number}", self.content_widget)
+        separator = QLabel(":", self.content_widget)
+        selector = QComboBox(self.content_widget)
+        baud_rate_selector = QComboBox(self.content_widget)
         for baud_rate in self.BAUD_RATES:
             baud_rate_selector.addItem(f"{baud_rate:,}", baud_rate)
         baud_rate_selector.setCurrentIndex(

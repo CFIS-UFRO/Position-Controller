@@ -12,12 +12,12 @@ from PySide6.QtWidgets import (
 
 from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.serial_port_monitor import SerialPortMonitor
-from src.gui.widgets.help_group_box import HelpGroupBox
+from src.gui.widgets.help_widget import HelpWidget
 
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class MovementControl(HelpGroupBox):
+class MovementControl(HelpWidget):
     """Configure and send positioning commands to all open serial ports."""
 
     MINIMUM_COORDINATE_MM = -100_000.0
@@ -38,7 +38,7 @@ class MovementControl(HelpGroupBox):
         self._serial_port_monitor = serial_port_monitor
         # Movement form with labels in the first column, separators aligned in the second and
         # inputs in the third
-        layout = QGridLayout(self.content_group_box)
+        layout = QGridLayout(self.content_widget)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setHorizontalSpacing(6)
         layout.setVerticalSpacing(8)
@@ -50,11 +50,11 @@ class MovementControl(HelpGroupBox):
             ("Go to origin", self._go_to_origin),
         )
         for row, (text, command) in enumerate(origin_commands):
-            button = QPushButton(text, self.content_group_box)
+            button = QPushButton(text, self.content_widget)
             button.clicked.connect(command)
             layout.addWidget(button, row, 0, 1, 3)
         # Movement type, target coordinates and speed
-        self._movement_type_selector = QComboBox(self.content_group_box)
+        self._movement_type_selector = QComboBox(self.content_widget)
         self._movement_type_selector.addItem("Relative", MovementMode.RELATIVE)
         self._movement_type_selector.addItem("Absolute", MovementMode.ABSOLUTE)
         self._coordinate_selectors = tuple(
@@ -78,11 +78,11 @@ class MovementControl(HelpGroupBox):
             ("Speed", self._speed_selector),
         )
         for row, (label_text, widget) in enumerate(form_rows, start=len(origin_commands)):
-            layout.addWidget(QLabel(label_text, self.content_group_box), row, 0)
-            layout.addWidget(QLabel(":", self.content_group_box), row, 1)
+            layout.addWidget(QLabel(label_text, self.content_widget), row, 0)
+            layout.addWidget(QLabel(":", self.content_widget), row, 1)
             layout.addWidget(widget, row, 2)
         # Full-width send button below the form
-        send_movement_button = QPushButton("Send movement", self.content_group_box)
+        send_movement_button = QPushButton("Send movement", self.content_widget)
         send_movement_button.clicked.connect(self._send_movement)
         layout.addWidget(send_movement_button, layout.rowCount(), 0, 1, 3)
         self.refresh_serial_connection_state()
@@ -90,7 +90,7 @@ class MovementControl(HelpGroupBox):
     @Slot()
     def refresh_serial_connection_state(self) -> None:
         """Enable the whole form only while a device is connected."""
-        self.content_group_box.setEnabled(bool(self._serial_port_monitor.connected_device_ports))
+        self.content_widget.setEnabled(bool(self._serial_port_monitor.connected_device_ports))
 
     def _create_spin_box(
         self,
@@ -99,7 +99,7 @@ class MovementControl(HelpGroupBox):
         value: float,
         suffix: str,
     ) -> QDoubleSpinBox:
-        spin_box = QDoubleSpinBox(self.content_group_box)
+        spin_box = QDoubleSpinBox(self.content_widget)
         spin_box.setRange(minimum, maximum)
         spin_box.setDecimals(3)
         spin_box.setSingleStep(1.0)

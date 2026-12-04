@@ -8,12 +8,12 @@ from PySide6.QtWidgets import QPlainTextEdit, QVBoxLayout, QWidget
 
 from src.core.serial_port_monitor import SerialActivity
 from src.gui.utils.colors import TerminalColor
-from src.gui.widgets.help_group_box import HelpGroupBox
+from src.gui.widgets.help_widget import HelpWidget
 
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class TerminalWidget(HelpGroupBox):
+class TerminalWidget(HelpWidget):
     """Display timestamped serial-port activity in a bounded terminal view."""
 
     MAXIMUM_LINE_COUNT = 500
@@ -26,12 +26,13 @@ class TerminalWidget(HelpGroupBox):
     }
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__("terminal", parent)
+        super().__init__("terminal", parent, framed=False)
         self.setMinimumHeight(self.MINIMUM_HEIGHT)
-        # Read-only, unwrapped monospace output that keeps only the newest lines
-        layout = QVBoxLayout(self.content_group_box)
-        layout.setContentsMargins(8, 8, 8, 8)
-        self._output = QPlainTextEdit(self.content_group_box)
+        # Read-only, unwrapped monospace output that keeps only the newest lines, filling the
+        # unframed content right below the header
+        layout = QVBoxLayout(self.content_widget)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self._output = QPlainTextEdit(self.content_widget)
         self._output.setReadOnly(True)
         self._output.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self._output.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))

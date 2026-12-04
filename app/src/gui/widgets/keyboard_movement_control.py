@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.serial_port_monitor import SerialPortMonitor
 from src.gui.utils.colors import ACCENT_TEXT_COLOR, AccentColor
-from src.gui.widgets.help_group_box import HelpGroupBox
+from src.gui.widgets.help_widget import HelpWidget
 
 # --------------------------------------------------------------------------------------------------
 # Key cap
@@ -64,7 +64,7 @@ class _KeyCap(QLabel):
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class KeyboardMovementControl(HelpGroupBox):
+class KeyboardMovementControl(HelpWidget):
     """Send configurable relative movements with keyboard keys."""
 
     MINIMUM_DISTANCE_MM = 0.001
@@ -91,19 +91,19 @@ class KeyboardMovementControl(HelpGroupBox):
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
         # Activation checkbox above a separator line and the movement settings
-        content_layout = QVBoxLayout(self.content_group_box)
+        content_layout = QVBoxLayout(self.content_widget)
         content_layout.setContentsMargins(8, 8, 8, 8)
         content_layout.setSpacing(8)
-        self._activation_checkbox = QCheckBox("Keyboard control", self.content_group_box)
+        self._activation_checkbox = QCheckBox("Keyboard control", self.content_widget)
         self._activation_checkbox.toggled.connect(self.refresh_serial_connection_state)
         content_layout.addWidget(self._activation_checkbox)
-        separator = QFrame(self.content_group_box)
+        separator = QFrame(self.content_widget)
         separator.setFrameShape(QFrame.Shape.HLine)
         separator.setFrameShadow(QFrame.Shadow.Sunken)
         content_layout.addWidget(separator)
         # Movement settings, enabled as a whole only while keyboard control is armed. Labels in the
         # first column, separators aligned in the second, controls in the third.
-        self._movement_settings = QWidget(self.content_group_box)
+        self._movement_settings = QWidget(self.content_widget)
         # Clicking its blank area takes the focus out of a spin box so the movement keys work again
         self._movement_settings.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         content_layout.addWidget(self._movement_settings)
