@@ -45,7 +45,7 @@ class DeviceSerialPortSelector(HelpGroupBox):
         self._selection_enabled = True
         self._last_emitted_configuration: tuple[
             tuple[str | None, ...],
-            tuple[int | None, ...],
+            tuple[int, ...],
             tuple[str, ...],
         ] | None = None
         # Label-and-control grid
@@ -71,29 +71,19 @@ class DeviceSerialPortSelector(HelpGroupBox):
 
     def get_selected_device_ports(self) -> list[str | None]:
         """Return the currently selected device ports in row order."""
-        selected_device_ports: list[str | None] = []
-        for selector in self._device_port_selectors:
-            device_port = selector.currentData()
-            selected_device_ports.append(device_port if isinstance(device_port, str) else None)
-        return selected_device_ports
+        return [selector.currentData() for selector in self._device_port_selectors]
 
     def get_selected_device_port_baud_rates(self) -> dict[str, int]:
         """Return each selected device port and its configured baud rate."""
-        device_port_baud_rates: dict[str, int] = {}
-        for device_port_selector, baud_rate_selector in zip(
-            self._device_port_selectors,
-            self._baud_rate_selectors,
-            strict=True,
-        ):
-            device_port = device_port_selector.currentData()
-            baud_rate = baud_rate_selector.currentData()
-            if (
-                isinstance(device_port, str)
-                and isinstance(baud_rate, int)
-                and not isinstance(baud_rate, bool)
-            ):
-                device_port_baud_rates[device_port] = baud_rate
-        return device_port_baud_rates
+        return {
+            device_port: baud_rate_selector.currentData()
+            for baud_rate_selector, device_port in zip(
+                self._baud_rate_selectors,
+                self.get_selected_device_ports(),
+                strict=True,
+            )
+            if device_port is not None
+        }
 
     def set_selection_enabled(self, enabled: bool) -> None:
         """Enable or disable the device count, serial-port, and baud selectors."""
@@ -159,12 +149,9 @@ class DeviceSerialPortSelector(HelpGroupBox):
         baud_rate_selector.deleteLater()
 
     @Slot(list)
-    def set_available_serial_ports(self, serial_ports: list[object]) -> None:
+    def set_available_serial_ports(self, serial_ports: list[ListPortInfo]) -> None:
         """Update the available serial ports and rebuild the device port selectors."""
-        # Accept only the monitor's expected list payload and known port objects.
-        self._available_serial_ports = [
-            port for port in serial_ports if isinstance(port, ListPortInfo)
-        ]
+        self._available_serial_ports = serial_ports
         self._rebuild_device_port_selectors()
 
     def _handle_device_selection_changed(self, _index: int) -> None:
@@ -240,17 +227,9 @@ class DeviceSerialPortSelector(HelpGroupBox):
         self._emit_configuration_changed()
 
     def _emit_configuration_changed(self) -> None:
-        baud_rates: list[int | None] = []
-        for selector in self._baud_rate_selectors:
-            baud_rate = selector.currentData()
-            baud_rates.append(
-                baud_rate
-                if isinstance(baud_rate, int) and not isinstance(baud_rate, bool)
-                else None
-            )
         configuration = (
             tuple(self.get_selected_device_ports()),
-            tuple(baud_rates),
+            tuple(selector.currentData() for selector in self._baud_rate_selectors),
             tuple(port.device for port in self._available_serial_ports),
         )
         if configuration == self._last_emitted_configuration:

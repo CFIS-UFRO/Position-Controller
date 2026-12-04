@@ -2,6 +2,7 @@
 
 from PySide6.QtCore import Slot
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+from serial.tools.list_ports_common import ListPortInfo
 
 from src.core.gcode_controller import GCodeController
 from src.core.serial_port_monitor import SerialPortMonitor
@@ -53,7 +54,7 @@ class DeviceControlsPanel(QWidget):
             layout.addWidget(self._create_column(*column_widgets), 1)
 
     @Slot(list)
-    def set_available_serial_ports(self, serial_ports: list[object]) -> None:
+    def set_available_serial_ports(self, serial_ports: list[ListPortInfo]) -> None:
         """Update the serial ports offered by the device selector."""
         self._device_serial_port_selector.set_available_serial_ports(serial_ports)
 
