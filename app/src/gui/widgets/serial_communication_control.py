@@ -1,7 +1,7 @@
 """Serial communication controls and connection-status display."""
 
 from PySide6.QtCore import Qt, Slot
-from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from src.core.logging import logger
 from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
@@ -30,13 +30,11 @@ class SerialCommunicationControl(HelpWidget):
         layout = QVBoxLayout(self.content_widget)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(12)
-        self._status_widget = QWidget(self.content_widget)
-        self._status_layout = QGridLayout(self._status_widget)
-        self._status_layout.setContentsMargins(0, 0, 0, 0)
+        self._status_layout = QGridLayout()
         self._status_layout.setHorizontalSpacing(6)
         self._status_layout.setVerticalSpacing(8)
-        self._status_layout.setColumnStretch(2, 1)
-        layout.addWidget(self._status_widget)
+        self._status_layout.setColumnStretch(1, 1)
+        layout.addLayout(self._status_layout)
         self._communication_button = QPushButton("Start", self.content_widget)
         self._communication_button.clicked.connect(self._toggle_communication)
         layout.addWidget(self._communication_button)
@@ -74,14 +72,8 @@ class SerialCommunicationControl(HelpWidget):
         )
 
     def _refresh_status_display(self) -> None:
-        # Rebuild the table: a header, then one row per selected port with its status badge
+        # Rebuild the table with one row per selected port and its status badge
         self._clear_status_display()
-        self._status_layout.addWidget(QLabel("Serial port", self._status_widget), 0, 0)
-        self._status_layout.addWidget(QLabel("Status", self._status_widget), 0, 2)
-        header_separator = QFrame(self._status_widget)
-        header_separator.setFrameShape(QFrame.Shape.HLine)
-        header_separator.setFrameShadow(QFrame.Shadow.Sunken)
-        self._status_layout.addWidget(header_separator, 1, 0, 1, 3)
         selected_device_ports = [
             device_port
             for device_port in self._device_selector.get_selected_device_ports()
@@ -91,22 +83,21 @@ class SerialCommunicationControl(HelpWidget):
             self._communication_active or bool(selected_device_ports)
         )
         if not selected_device_ports:
-            empty_label = QLabel("No serial ports selected", self._status_widget)
+            empty_label = QLabel("No serial ports selected", self.content_widget)
             empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self._status_layout.addWidget(empty_label, 2, 0, 1, 3)
+            self._status_layout.addWidget(empty_label, 0, 0, 1, 2)
             return
         # Ports that are no longer available show their bare device name
         serial_ports = {port.device: port for port in self._serial_port_monitor.serial_ports}
-        for row, device_port in enumerate(selected_device_ports, start=2):
+        for row, device_port in enumerate(selected_device_ports):
             serial_port = serial_ports.get(device_port)
             label_text = format_serial_port(serial_port) if serial_port is not None else device_port
             status, color, tooltip = self._get_device_status(device_port)
-            status_badge = BadgeWidget(status, color, self._status_widget)
+            status_badge = BadgeWidget(status, color, self.content_widget)
             status_badge.setMinimumWidth(100)
             status_badge.setToolTip(tooltip)
-            self._status_layout.addWidget(QLabel(label_text, self._status_widget), row, 0)
-            self._status_layout.addWidget(QLabel(":", self._status_widget), row, 1)
-            self._status_layout.addWidget(status_badge, row, 2)
+            self._status_layout.addWidget(QLabel(label_text, self.content_widget), row, 0)
+            self._status_layout.addWidget(status_badge, row, 1)
 
     def _clear_status_display(self) -> None:
         while self._status_layout.count():
