@@ -51,12 +51,10 @@ class MovementControl(HelpGroupBox):
             ("Go to home and set as origin", gcode_controller.go_to_home_and_set_as_origin),
             ("Go to origin", self._go_to_origin),
         )
-        origin_buttons = []
         for row, (text, command) in enumerate(origin_commands):
             button = QPushButton(text, self.content_group_box)
             button.clicked.connect(command)
             layout.addWidget(button, row, 0, 1, 3)
-            origin_buttons.append(button)
         # Movement type, target coordinates and speed
         self._movement_type_selector = QComboBox(self.content_group_box)
         self._movement_type_selector.addItem("Relative", MovementMode.RELATIVE)
@@ -89,16 +87,12 @@ class MovementControl(HelpGroupBox):
         send_movement_button = QPushButton("Send movement", self.content_group_box)
         send_movement_button.clicked.connect(self._send_movement)
         layout.addWidget(send_movement_button, layout.rowCount(), 0, 1, 3)
-        # Commands are available only while a device is connected
-        self._command_buttons = (*origin_buttons, send_movement_button)
         self.refresh_serial_connection_state()
 
     @Slot()
     def refresh_serial_connection_state(self) -> None:
-        """Update command availability after a serial connection changes."""
-        has_connection = bool(self._serial_port_monitor.connected_device_ports)
-        for button in self._command_buttons:
-            button.setEnabled(has_connection)
+        """Enable the whole form only while a device is connected."""
+        self.content_group_box.setEnabled(bool(self._serial_port_monitor.connected_device_ports))
 
     def _create_spin_box(
         self,
