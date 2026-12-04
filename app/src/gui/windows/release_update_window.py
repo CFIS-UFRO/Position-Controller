@@ -95,7 +95,7 @@ class ReleaseUpdateWindow(QDialog):
 
     def _start_update_check(self, silent: bool) -> None:
         # Manual checks open the window right away; silent checks only open it for a new release.
-        if self._update_checker.is_running:
+        if self._update_checker.isRunning():
             # A manual request during a silent check turns it into a manual one.
             self._silent_check = self._silent_check and silent
         else:
