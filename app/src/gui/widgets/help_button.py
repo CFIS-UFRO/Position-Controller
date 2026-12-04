@@ -2,7 +2,7 @@
 
 from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QPushButton, QSizePolicy, QWidget
+from PySide6.QtWidgets import QPushButton, QWidget
 
 from src.gui.paths import HELP_BLACK_ICON_FILE_PATH, HELP_WHITE_ICON_FILE_PATH
 from src.gui.utils.colors import is_dark_mode
@@ -22,13 +22,7 @@ class HelpButton(QPushButton):
         self._manual_id = manual_id
         self.setFixedSize(self.BUTTON_SIZE, self.BUTTON_SIZE)
         self.setIconSize(QSize(self.ICON_SIZE, self.ICON_SIZE))
-        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        self.setStyleSheet(
-            "HelpButton {"
-            " background: transparent;"
-            " border: none;"
-            "}"
-        )
+        self.setStyleSheet("HelpButton { background: transparent; border: none; }")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(f"Help: {self._manual_id}")
         self.setAccessibleName(f"Help: {self._manual_id}")
@@ -46,8 +40,7 @@ class HelpButton(QPushButton):
 
     def _configure_icon(self) -> None:
         icon_file_path = HELP_WHITE_ICON_FILE_PATH if is_dark_mode() else HELP_BLACK_ICON_FILE_PATH
-        if icon_file_path.exists():
-            self.setIcon(QIcon(str(icon_file_path)))
+        self.setIcon(QIcon(str(icon_file_path)))
 
     def _open_help_window(self) -> None:
         # Reuse the help window owned by the top-level window so every button shares one dialog
