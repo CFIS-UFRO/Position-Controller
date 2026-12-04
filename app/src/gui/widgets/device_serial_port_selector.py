@@ -1,5 +1,7 @@
 """Device serial-port selection widget."""
 
+from dataclasses import dataclass
+
 from PySide6.QtCore import Signal, Slot
 from PySide6.QtWidgets import (
     QComboBox,
@@ -13,6 +15,25 @@ from serial.tools.list_ports_common import ListPortInfo
 
 from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
 from src.gui.widgets.help_group_box import HelpGroupBox
+
+# --------------------------------------------------------------------------------------------------
+# Device row
+# --------------------------------------------------------------------------------------------------
+@dataclass
+class _DeviceRow:
+    """Widgets and remembered serial port of one device row."""
+
+    label: QLabel
+    separator: QLabel
+    port_selector: QComboBox
+    baud_rate_selector: QComboBox
+    remembered_port: ListPortInfo | None = None
+
+    @property
+    def widgets(self) -> tuple[QWidget, ...]:
+        """Return the row's widgets in grid-column order."""
+        return (self.label, self.separator, self.port_selector, self.baud_rate_selector)
+
 
 # --------------------------------------------------------------------------------------------------
 # Widget
@@ -36,11 +57,7 @@ class DeviceSerialPortSelector(HelpGroupBox):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         # Serial-port and per-row selection state
         self._available_serial_ports = serial_port_monitor.serial_ports
-        self._device_labels: list[QLabel] = []
-        self._device_separators: list[QLabel] = []
-        self._device_port_selectors: list[QComboBox] = []
-        self._baud_rate_selectors: list[QComboBox] = []
-        self._remembered_serial_ports: list[ListPortInfo | None] = []
+        self._rows: list[_DeviceRow] = []
         self._updating_selectors = False
         self._selection_enabled = True
         self._last_emitted_configuration: tuple[
@@ -71,17 +88,13 @@ class DeviceSerialPortSelector(HelpGroupBox):
 
     def get_selected_device_ports(self) -> list[str | None]:
         """Return the currently selected device ports in row order."""
-        return [selector.currentData() for selector in self._device_port_selectors]
+        return [row.port_selector.currentData() for row in self._rows]
 
     def get_selected_device_port_baud_rates(self) -> dict[str, int]:
         """Return each selected device port and its configured baud rate."""
         return {
-            device_port: baud_rate_selector.currentData()
-            for baud_rate_selector, device_port in zip(
-                self._baud_rate_selectors,
-                self.get_selected_device_ports(),
-                strict=True,
-            )
+            device_port: row.baud_rate_selector.currentData()
+            for row, device_port in zip(self._rows, self.get_selected_device_ports(), strict=True)
             if device_port is not None
         }
 
@@ -89,28 +102,26 @@ class DeviceSerialPortSelector(HelpGroupBox):
         """Enable or disable the device count, serial-port, and baud selectors."""
         self._selection_enabled = enabled
         self._device_count_selector.setEnabled(enabled)
-        for selector in self._device_port_selectors:
-            selector.setEnabled(enabled)
-        for selector in self._baud_rate_selectors:
-            selector.setEnabled(enabled)
+        for row in self._rows:
+            row.port_selector.setEnabled(enabled)
+            row.baud_rate_selector.setEnabled(enabled)
 
     def _set_device_count(self, device_count: int) -> None:
         # Grow or shrink from the end so existing row assignments remain stable.
-        while len(self._device_labels) < device_count:
+        while len(self._rows) < device_count:
             self._add_device_row()
-        while len(self._device_labels) > device_count:
+        while len(self._rows) > device_count:
             self._remove_device_row()
         self._rebuild_device_port_selectors()
 
     def _add_device_row(self) -> None:
-        # Build one labeled selector and initialize its remembered assignment.
-        row_number = len(self._device_labels) + 1
+        # Build one labeled selector with no remembered assignment.
+        row_number = len(self._rows) + 1
         label = QLabel(f"Device {row_number}", self.content_group_box)
         separator = QLabel(":", self.content_group_box)
         selector = QComboBox(self.content_group_box)
         selector.addItem("None")
         selector.setEnabled(self._selection_enabled)
-        selector.currentIndexChanged.connect(self._handle_device_selection_changed)
         baud_rate_selector = QComboBox(self.content_group_box)
         for baud_rate in self.BAUD_RATES:
             baud_rate_selector.addItem(f"{baud_rate:,}", baud_rate)
@@ -118,35 +129,20 @@ class DeviceSerialPortSelector(HelpGroupBox):
             baud_rate_selector.findData(self.DEFAULT_BAUD_RATE)
         )
         baud_rate_selector.setEnabled(self._selection_enabled)
-        baud_rate_selector.currentIndexChanged.connect(
-            self._handle_baud_rate_selection_changed
-        )
+        row = _DeviceRow(label, separator, selector, baud_rate_selector)
+        selector.currentIndexChanged.connect(lambda: self._handle_device_selection_changed(row))
+        baud_rate_selector.currentIndexChanged.connect(self._emit_configuration_changed)
         grid_row = row_number + 1
-        self._grid_layout.addWidget(label, grid_row, 0)
-        self._grid_layout.addWidget(separator, grid_row, 1)
-        self._grid_layout.addWidget(selector, grid_row, 2)
-        self._grid_layout.addWidget(baud_rate_selector, grid_row, 3)
-        self._device_labels.append(label)
-        self._device_separators.append(separator)
-        self._device_port_selectors.append(selector)
-        self._baud_rate_selectors.append(baud_rate_selector)
-        self._remembered_serial_ports.append(None)
+        for column, widget in enumerate(row.widgets):
+            self._grid_layout.addWidget(widget, grid_row, column)
+        self._rows.append(row)
 
     def _remove_device_row(self) -> None:
         # Removing a row also discards its current and remembered assignment.
-        label = self._device_labels.pop()
-        separator = self._device_separators.pop()
-        selector = self._device_port_selectors.pop()
-        baud_rate_selector = self._baud_rate_selectors.pop()
-        self._remembered_serial_ports.pop()
-        self._grid_layout.removeWidget(label)
-        self._grid_layout.removeWidget(separator)
-        self._grid_layout.removeWidget(selector)
-        self._grid_layout.removeWidget(baud_rate_selector)
-        label.deleteLater()
-        separator.deleteLater()
-        selector.deleteLater()
-        baud_rate_selector.deleteLater()
+        row = self._rows.pop()
+        for widget in row.widgets:
+            self._grid_layout.removeWidget(widget)
+            widget.deleteLater()
 
     @Slot(list)
     def set_available_serial_ports(self, serial_ports: list[ListPortInfo]) -> None:
@@ -154,35 +150,27 @@ class DeviceSerialPortSelector(HelpGroupBox):
         self._available_serial_ports = serial_ports
         self._rebuild_device_port_selectors()
 
-    def _handle_device_selection_changed(self, _index: int) -> None:
+    def _handle_device_selection_changed(self, row: _DeviceRow) -> None:
         # Ignore index changes caused while dropdown options are being rebuilt.
         if self._updating_selectors:
             return
-        selector = self.sender()
-        if not isinstance(selector, QComboBox):
-            return
-        try:
-            row_index = self._device_port_selectors.index(selector)
-        except ValueError:
-            return
         # A user-selected port becomes the reconnection target; None clears it.
-        device_port = selector.currentData()
-        self._remembered_serial_ports[row_index] = next(
+        device_port = row.port_selector.currentData()
+        row.remembered_port = next(
             (port for port in self._available_serial_ports if port.device == device_port),
             None,
         )
         self._rebuild_device_port_selectors()
-
-    def _handle_baud_rate_selection_changed(self, _index: int) -> None:
-        self._emit_configuration_changed()
 
     def _rebuild_device_port_selectors(self) -> None:
         # Restore remembered ports only when available and not claimed by an earlier row.
         available_ports = {port.device: port for port in self._available_serial_ports}
         selected_device_ports: list[str | None] = []
         claimed_device_ports: set[str] = set()
-        for row_index, remembered_port in enumerate(self._remembered_serial_ports):
-            remembered_device_port = remembered_port.device if remembered_port is not None else None
+        for row in self._rows:
+            remembered_device_port = (
+                row.remembered_port.device if row.remembered_port is not None else None
+            )
             if (
                 remembered_device_port is not None
                 and remembered_device_port in available_ports
@@ -190,18 +178,15 @@ class DeviceSerialPortSelector(HelpGroupBox):
             ):
                 selected_device_ports.append(remembered_device_port)
                 claimed_device_ports.add(remembered_device_port)
-                self._remembered_serial_ports[row_index] = available_ports[remembered_device_port]
+                row.remembered_port = available_ports[remembered_device_port]
             else:
                 selected_device_ports.append(None)
         # Rebuild each dropdown without treating automatic selections as user input.
         self._updating_selectors = True
         try:
-            for row_index, selector in enumerate(self._device_port_selectors):
-                selected_device_port = selected_device_ports[row_index]
-                remembered_port = self._remembered_serial_ports[row_index]
-                reserved_device_ports = claimed_device_ports.copy()
-                if selected_device_port is not None:
-                    reserved_device_ports.remove(selected_device_port)
+            for row, selected_device_port in zip(self._rows, selected_device_ports, strict=True):
+                selector = row.port_selector
+                reserved_device_ports = claimed_device_ports - {selected_device_port}
                 selector.clear()
                 selector.addItem("None")
                 # Hide ports reserved by other rows while retaining this row's selection.
@@ -214,10 +199,10 @@ class DeviceSerialPortSelector(HelpGroupBox):
                     )
                 if selected_device_port is not None:
                     selector.setCurrentIndex(selector.findData(selected_device_port))
-                elif remembered_port is not None:
+                elif row.remembered_port is not None:
                     selector.addItem(
-                        f"[Disconnected] {format_serial_port(remembered_port)}",
-                        remembered_port.device,
+                        f"[Disconnected] {format_serial_port(row.remembered_port)}",
+                        row.remembered_port.device,
                     )
                     selector.setCurrentIndex(selector.count() - 1)
                 else:
@@ -226,10 +211,11 @@ class DeviceSerialPortSelector(HelpGroupBox):
             self._updating_selectors = False
         self._emit_configuration_changed()
 
+    @Slot()
     def _emit_configuration_changed(self) -> None:
         configuration = (
             tuple(self.get_selected_device_ports()),
-            tuple(selector.currentData() for selector in self._baud_rate_selectors),
+            tuple(row.baud_rate_selector.currentData() for row in self._rows),
             tuple(port.device for port in self._available_serial_ports),
         )
         if configuration == self._last_emitted_configuration:
