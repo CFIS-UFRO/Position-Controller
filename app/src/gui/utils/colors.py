@@ -38,7 +38,7 @@ class TerminalColor(StrEnum):
     SELECTION_TEXT = "#ffffff"
     EVENT = "#40c4ff"
     FAILED = "#ff5252"
-    TX = "#b2ff59"
+    TX = "#b388ff"
     RX = "#00e676"
 
 # --------------------------------------------------------------------------------------------------

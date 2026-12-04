@@ -65,8 +65,10 @@ class TerminalWidget(HelpWidget):
     @staticmethod
     def _format_activity(activity: SerialActivity, device_port: str, text: str) -> list[str]:
         match activity:
-            case SerialActivity.TX | SerialActivity.RX:
-                return [f"[{activity.value}] [{device_port}] {line}" for line in text.splitlines()]
+            case SerialActivity.TX:
+                return [f"[Sent] [{device_port}] {line}" for line in text.splitlines()]
+            case SerialActivity.RX:
+                return [f"[Received] [{device_port}] {line}" for line in text.splitlines()]
             case SerialActivity.PORT_DETECTED:
                 return [f"Port detected: {text}"]
             case SerialActivity.PORT_REMOVED:
