@@ -1,0 +1,51 @@
+"""Reusable theme-aware help button."""
+
+from PySide6.QtCore import QEvent, QSize, Qt
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QPushButton, QWidget
+
+from src.gui.paths import HELP_BLACK_ICON_FILE_PATH, HELP_WHITE_ICON_FILE_PATH
+from src.gui.utils.colors import is_dark_mode
+from src.gui.utils.help import get_help_manual
+from src.gui.windows.help_window import HelpWindow
+
+# --------------------------------------------------------------------------------------------------
+# Widget
+# --------------------------------------------------------------------------------------------------
+class HelpButton(QPushButton):
+    """Open a specific help manual from a compact icon button."""
+
+    BUTTON_SIZE = 20
+    ICON_SIZE = 14
+
+    def __init__(self, manual_id: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._manual_id = manual_id
+        self.setFixedSize(self.BUTTON_SIZE, self.BUTTON_SIZE)
+        self.setIconSize(QSize(self.ICON_SIZE, self.ICON_SIZE))
+        self.setStyleSheet("HelpButton { background: transparent; border: none; }")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        manual_title = get_help_manual(manual_id).title
+        self.setToolTip(f"Help: {manual_title}")
+        self.setAccessibleName(f"Help: {manual_title}")
+        self._configure_icon()
+        self.clicked.connect(self._open_help_window)
+
+    def changeEvent(self, event: QEvent) -> None:
+        """Refresh the icon when the application palette changes."""
+        if event.type() in (
+            QEvent.Type.PaletteChange,
+            QEvent.Type.ApplicationPaletteChange,
+        ):
+            self._configure_icon()
+        super().changeEvent(event)
+
+    def _configure_icon(self) -> None:
+        icon_file_path = HELP_WHITE_ICON_FILE_PATH if is_dark_mode() else HELP_BLACK_ICON_FILE_PATH
+        self.setIcon(QIcon(str(icon_file_path)))
+
+    def _open_help_window(self) -> None:
+        # Reuse the help window owned by the top-level window so every button shares one dialog
+        window = self.window()
+        help_window = window.findChild(HelpWindow) or HelpWindow(window)
+        help_window.show_manual(self._manual_id)

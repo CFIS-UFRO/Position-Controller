@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Terminal</title>
+</head>
+<body>
+  <h1>Terminal</h1>
+  <p>The terminal shows serial-port activity: ports detected or removed, connections opened and closed, port errors, and messages sent and received.</p>
+  <p>Each line starts with its time. At startup, the terminal lists the ports already available.</p>
+  <h2>Port Events</h2>
+  <p>Port events appear in blue:</p>
+  <ul>
+    <li><code>Port detected: name (port)</code>: a port became available.</li>
+    <li><code>Port removed: name (port)</code>: a port is no longer available.</li>
+    <li><code>Port opened at baud rate: port</code>: the application connected to the port.</li>
+    <li><code>Port closed: port</code>: the application disconnected from the port.</li>
+  </ul>
+  <p>Port errors appear in red as <code>Port error: details (port)</code>. A port that fails to read or write is closed.</p>
+  <h2>Serial Messages</h2>
+  <ul>
+    <li><code>[Sent] [port] message</code>: sent to the device on that port, in purple.</li>
+    <li><code>[Received] [port] message</code>: received from the device on that port, in green.</li>
+  </ul>
+  <h2>Viewing</h2>
+  <p>New lines scroll into view only while you are at the bottom. Scroll up to read older lines without interruption.</p>
+  <p>The terminal keeps the latest 500 lines. Drag the divider above it to resize it.</p>
+  <p>Other application messages go to the application log, not here.</p>
+</body>
+</html>
