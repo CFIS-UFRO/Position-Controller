@@ -1,7 +1,7 @@
 """Serial communication controls and connection-status display."""
 
 from PySide6.QtCore import Qt, Slot
-from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFormLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from src.core.logging import logger
 from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
@@ -30,10 +30,13 @@ class SerialCommunicationControl(HelpWidget):
         layout = QVBoxLayout(self.content_widget)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(12)
-        self._status_layout = QGridLayout()
+        # One row per selected port: its name, then its status badge filling the remaining width
+        self._status_layout = QFormLayout()
         self._status_layout.setHorizontalSpacing(6)
         self._status_layout.setVerticalSpacing(8)
-        self._status_layout.setColumnStretch(1, 1)
+        self._status_layout.setFieldGrowthPolicy(
+            QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
+        )
         layout.addLayout(self._status_layout)
         self._communication_button = QPushButton("Start", self.content_widget)
         self._communication_button.clicked.connect(self._toggle_communication)
@@ -72,8 +75,9 @@ class SerialCommunicationControl(HelpWidget):
         )
 
     def _refresh_status_display(self) -> None:
-        # Rebuild the table with one row per selected port and its status badge
-        self._clear_status_display()
+        # Rebuild the rows; removing a row also deletes its widgets
+        while self._status_layout.rowCount():
+            self._status_layout.removeRow(0)
         selected_device_ports = [
             device_port
             for device_port in self._device_selector.get_selected_device_ports()
@@ -85,26 +89,18 @@ class SerialCommunicationControl(HelpWidget):
         if not selected_device_ports:
             empty_label = QLabel("No serial ports selected", self.content_widget)
             empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self._status_layout.addWidget(empty_label, 0, 0, 1, 2)
+            self._status_layout.addRow(empty_label)
             return
         # Ports that are no longer available show their bare device name
         serial_ports = {port.device: port for port in self._serial_port_monitor.serial_ports}
-        for row, device_port in enumerate(selected_device_ports):
+        for device_port in selected_device_ports:
             serial_port = serial_ports.get(device_port)
             label_text = format_serial_port(serial_port) if serial_port is not None else device_port
             status, color, tooltip = self._get_device_status(device_port)
             status_badge = BadgeWidget(status, color, self.content_widget)
             status_badge.setMinimumWidth(100)
             status_badge.setToolTip(tooltip)
-            self._status_layout.addWidget(QLabel(label_text, self.content_widget), row, 0)
-            self._status_layout.addWidget(status_badge, row, 1)
-
-    def _clear_status_display(self) -> None:
-        while self._status_layout.count():
-            widget = self._status_layout.takeAt(0).widget()
-            if widget is not None:
-                widget.setParent(None)
-                widget.deleteLater()
+            self._status_layout.addRow(QLabel(label_text, self.content_widget), status_badge)
 
     def _get_device_status(self, device_port: str) -> tuple[str, AccentColor, str]:
         if not self._communication_active:
