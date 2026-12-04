@@ -6,7 +6,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QLabel,
     QPushButton,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -30,7 +29,6 @@ class SerialCommunicationControl(HelpGroupBox):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__("serial-communication", parent)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._device_selector = device_selector
         self._serial_port_monitor = serial_port_monitor
         self._communication_active = False

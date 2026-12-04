@@ -9,7 +9,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -89,7 +88,6 @@ class KeyboardMovementControl(HelpGroupBox):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__("keyboard-movement", parent)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
         # Activation checkbox above a separator line and the movement settings

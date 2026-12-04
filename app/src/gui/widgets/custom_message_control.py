@@ -4,7 +4,6 @@ from PySide6.QtCore import Slot
 from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -24,7 +23,6 @@ class CustomMessageControl(HelpGroupBox):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__("custom-message", parent)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._serial_port_monitor = serial_port_monitor
         # Message input and send action
         layout = QVBoxLayout(self.content_group_box)

@@ -7,7 +7,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
     QLabel,
-    QSizePolicy,
     QSpinBox,
     QWidget,
 )
@@ -54,7 +53,6 @@ class DeviceSerialPortSelector(HelpGroupBox):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__("device-selection", parent)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         # Serial-port and per-row selection state
         self._available_serial_ports = serial_port_monitor.serial_ports
         self._rows: list[_DeviceRow] = []
