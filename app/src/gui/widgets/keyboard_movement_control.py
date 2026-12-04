@@ -43,7 +43,7 @@ class KeyboardMovementControl(HelpGroupBox):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("Keyboard Movement", "keyboard-movement", parent)
+        super().__init__("keyboard-movement", parent)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor

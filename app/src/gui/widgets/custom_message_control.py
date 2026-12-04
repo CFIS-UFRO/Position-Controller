@@ -23,7 +23,7 @@ class CustomMessageControl(HelpGroupBox):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("Custom Message", "custom-message", parent)
+        super().__init__("custom-message", parent)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._serial_port_monitor = serial_port_monitor
         # Message input and send action

@@ -33,7 +33,7 @@ class MovementControl(HelpGroupBox):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("Movement Control", "movement-control", parent)
+        super().__init__("movement-control", parent)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor

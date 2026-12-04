@@ -30,7 +30,7 @@ class TerminalWidget(HelpGroupBox):
     }
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__("Terminal", "terminal", parent)
+        super().__init__("terminal", parent)
         self.setMinimumHeight(self.MINIMUM_HEIGHT)
         self.setSizePolicy(
             QSizePolicy.Policy.Expanding,
