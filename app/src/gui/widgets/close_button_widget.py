@@ -14,7 +14,8 @@ class CloseButtonWidget(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addStretch(1)
         close_button = QPushButton("Close", self)
-        close_button.setDefault(True)
+        # Not a default button, so Enter in the dialog's inputs does not close it
+        close_button.setAutoDefault(False)
         close_button.clicked.connect(dialog.accept)
         layout.addWidget(close_button)
         layout.addStretch(1)
