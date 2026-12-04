@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from PySide6.QtCore import Signal, Slot
+from PySide6.QtCore import QSignalBlocker, Signal, Slot
 from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
@@ -58,7 +58,6 @@ class DeviceSerialPortSelector(HelpGroupBox):
         # Serial-port and per-row selection state
         self._available_serial_ports = serial_port_monitor.serial_ports
         self._rows: list[_DeviceRow] = []
-        self._updating_selectors = False
         self._selection_enabled = True
         self._last_emitted_configuration: tuple[
             tuple[str | None, ...],
@@ -120,7 +119,6 @@ class DeviceSerialPortSelector(HelpGroupBox):
         label = QLabel(f"Device {row_number}", self.content_group_box)
         separator = QLabel(":", self.content_group_box)
         selector = QComboBox(self.content_group_box)
-        selector.addItem("None")
         selector.setEnabled(self._selection_enabled)
         baud_rate_selector = QComboBox(self.content_group_box)
         for baud_rate in self.BAUD_RATES:
@@ -151,9 +149,6 @@ class DeviceSerialPortSelector(HelpGroupBox):
         self._rebuild_device_port_selectors()
 
     def _handle_device_selection_changed(self, row: _DeviceRow) -> None:
-        # Ignore index changes caused while dropdown options are being rebuilt.
-        if self._updating_selectors:
-            return
         # A user-selected port becomes the reconnection target; None clears it.
         device_port = row.port_selector.currentData()
         row.remembered_port = next(
@@ -181,12 +176,11 @@ class DeviceSerialPortSelector(HelpGroupBox):
                 row.remembered_port = available_ports[remembered_device_port]
             else:
                 selected_device_ports.append(None)
-        # Rebuild each dropdown without treating automatic selections as user input.
-        self._updating_selectors = True
-        try:
-            for row, selected_device_port in zip(self._rows, selected_device_ports, strict=True):
-                selector = row.port_selector
-                reserved_device_ports = claimed_device_ports - {selected_device_port}
+        # Rebuild each dropdown with its signals blocked so automatic selections are not user input.
+        for row, selected_device_port in zip(self._rows, selected_device_ports, strict=True):
+            selector = row.port_selector
+            reserved_device_ports = claimed_device_ports - {selected_device_port}
+            with QSignalBlocker(selector):
                 selector.clear()
                 selector.addItem("None")
                 # Hide ports reserved by other rows while retaining this row's selection.
@@ -205,10 +199,6 @@ class DeviceSerialPortSelector(HelpGroupBox):
                         row.remembered_port.device,
                     )
                     selector.setCurrentIndex(selector.count() - 1)
-                else:
-                    selector.setCurrentIndex(0)
-        finally:
-            self._updating_selectors = False
         self._emit_configuration_changed()
 
     @Slot()
