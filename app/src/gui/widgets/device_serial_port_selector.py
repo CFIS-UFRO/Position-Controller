@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from PySide6.QtCore import QSignalBlocker, Signal, Slot
 from PySide6.QtWidgets import (
     QComboBox,
+    QFrame,
     QGridLayout,
     QLabel,
     QSpinBox,
@@ -78,8 +79,13 @@ class DeviceSerialPortSelector(HelpWidget):
         self._device_count_selector.setValue(self.MIN_DEVICE_COUNT)
         self._device_count_selector.valueChanged.connect(self._set_device_count)
         self._grid_layout.addWidget(self._device_count_selector, 0, 2, 1, 2)
-        self._grid_layout.addWidget(QLabel("Serial port", self.content_widget), 1, 2)
-        self._grid_layout.addWidget(QLabel("Baud rate", self.content_widget), 1, 3)
+        # Separator line between the device count and the device table
+        separator = QFrame(self.content_widget)
+        separator.setFrameShape(QFrame.Shape.HLine)
+        separator.setFrameShadow(QFrame.Shadow.Sunken)
+        self._grid_layout.addWidget(separator, 1, 0, 1, 4)
+        self._grid_layout.addWidget(QLabel("Serial port", self.content_widget), 2, 2)
+        self._grid_layout.addWidget(QLabel("Baud rate", self.content_widget), 2, 3)
         self._set_device_count(self._device_count_selector.value())
 
     def get_selected_device_ports(self) -> list[str | None]:
@@ -121,7 +127,7 @@ class DeviceSerialPortSelector(HelpWidget):
         row = _DeviceRow(label, separator, selector, baud_rate_selector)
         selector.currentIndexChanged.connect(lambda: self._handle_device_selection_changed(row))
         baud_rate_selector.currentIndexChanged.connect(self._emit_configuration_changed)
-        grid_row = row_number + 1
+        grid_row = row_number + 2
         for column, widget in enumerate(row.widgets):
             self._grid_layout.addWidget(widget, grid_row, column)
         self._rows.append(row)
