@@ -35,3 +35,11 @@ def get_help_manuals() -> tuple[HelpManual, ...]:
             raise ValueError(f"Help index entries require id, title, and file strings: {HELP_INDEX_FILE_PATH}")
         manuals.append(HelpManual(**values))
     return tuple(manuals)
+
+
+def get_help_manual(manual_id: str) -> HelpManual:
+    """Return the indexed help manual with the given identifier."""
+    for manual in get_help_manuals():
+        if manual.id == manual_id:
+            return manual
+    raise KeyError(f"Unknown help manual: {manual_id}")

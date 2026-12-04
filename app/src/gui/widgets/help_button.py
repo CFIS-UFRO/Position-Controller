@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 
 from src.gui.paths import HELP_BLACK_ICON_FILE_PATH, HELP_WHITE_ICON_FILE_PATH
 from src.gui.utils.colors import is_dark_mode
+from src.gui.utils.help import get_help_manual
 from src.gui.windows.help_window import HelpWindow
 
 # --------------------------------------------------------------------------------------------------
@@ -24,8 +25,9 @@ class HelpButton(QPushButton):
         self.setIconSize(QSize(self.ICON_SIZE, self.ICON_SIZE))
         self.setStyleSheet("HelpButton { background: transparent; border: none; }")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip(f"Help: {self._manual_id}")
-        self.setAccessibleName(f"Help: {self._manual_id}")
+        manual_title = get_help_manual(manual_id).title
+        self.setToolTip(f"Help: {manual_title}")
+        self.setAccessibleName(f"Help: {manual_title}")
         self._configure_icon()
         self.clicked.connect(self._open_help_window)
 
