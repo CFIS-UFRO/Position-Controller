@@ -89,13 +89,8 @@ class SerialCommunicationControl(HelpGroupBox):
             return
         self._refresh_status_display(selected_device_ports)
 
-    @Slot(str, bool, int)
-    def handle_serial_connection_changed(
-        self,
-        _device_port: str,
-        _connected: bool,
-        _baud_rate: int,
-    ) -> None:
+    @Slot()
+    def refresh_serial_connection_state(self) -> None:
         """Refresh connection status after a serial connection changes."""
         self._refresh_status_display()
 

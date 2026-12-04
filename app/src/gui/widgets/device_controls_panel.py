@@ -57,21 +57,16 @@ class DeviceControlsPanel(QWidget):
         """Update the serial ports offered by the device selector."""
         self._device_serial_port_selector.set_available_serial_ports(serial_ports)
 
-    @Slot(str, bool, int)
-    def handle_serial_connection_changed(
-        self,
-        device_port: str,
-        connected: bool,
-        baud_rate: int,
-    ) -> None:
-        """Update every control that depends on the serial-connection state."""
+    @Slot()
+    def refresh_serial_connection_state(self) -> None:
+        """Refresh every control that depends on the serial-connection state."""
         for control in (
             self._serial_communication_control,
             self._movement_control,
             self._keyboard_movement_control,
             self._custom_message_control,
         ):
-            control.handle_serial_connection_changed(device_port, connected, baud_rate)
+            control.refresh_serial_connection_state()
 
     def _create_column(self, *widgets: QWidget) -> QWidget:
         """Stack widgets top-aligned in a borderless column."""

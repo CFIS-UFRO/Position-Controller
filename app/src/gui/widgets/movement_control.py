@@ -132,13 +132,8 @@ class MovementControl(HelpGroupBox):
             self._speed_selector.value(),
         )
 
-    @Slot(str, bool, int)
-    def handle_serial_connection_changed(
-        self,
-        _device_port: str,
-        _connected: bool,
-        _baud_rate: int,
-    ) -> None:
+    @Slot()
+    def refresh_serial_connection_state(self) -> None:
         """Update command availability after a serial connection changes."""
         self._set_command_buttons_enabled(bool(self._serial_port_monitor.connected_device_ports))
 

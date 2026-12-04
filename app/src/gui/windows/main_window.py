@@ -78,7 +78,7 @@ class MainWindow(QMainWindow):
         # Connect the signals before subscribing, or events emitted in between are lost
         self._serial_ports_changed.connect(self._device_controls_panel.set_available_serial_ports)
         self._serial_connection_changed.connect(
-            self._device_controls_panel.handle_serial_connection_changed
+            self._device_controls_panel.refresh_serial_connection_state
         )
         self._serial_activity.connect(self._terminal_widget.append_serial_activity)
         self._serial_port_monitor = serial_port_monitor

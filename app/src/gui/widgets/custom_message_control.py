@@ -40,13 +40,8 @@ class CustomMessageControl(HelpGroupBox):
         layout.addWidget(self._send_button)
         self._update_send_button()
 
-    @Slot(str, bool, int)
-    def handle_serial_connection_changed(
-        self,
-        _device_port: str,
-        _connected: bool,
-        _baud_rate: int,
-    ) -> None:
+    @Slot()
+    def refresh_serial_connection_state(self) -> None:
         """Update message availability after a serial connection changes."""
         self._update_send_button()
 

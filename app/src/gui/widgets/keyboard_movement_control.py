@@ -141,13 +141,8 @@ class KeyboardMovementControl(HelpGroupBox):
             is_active and bool(self._serial_port_monitor.connected_device_ports)
         )
 
-    @Slot(str, bool, int)
-    def handle_serial_connection_changed(
-        self,
-        _device_port: str,
-        _connected: bool,
-        _baud_rate: int,
-    ) -> None:
+    @Slot()
+    def refresh_serial_connection_state(self) -> None:
         """Update availability and disarm control after the last disconnection."""
         self._update_availability()
 
