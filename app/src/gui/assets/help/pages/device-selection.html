@@ -6,12 +6,12 @@
 </head>
 <body>
   <h1>Device Selection</h1>
-  <p>Use this panel to choose how many devices you want to connect, up to a maximum of eight.</p>
+  <p>Choose how many devices to connect (up to eight).</p>
   <h2>Serial Port and Baud Rate</h2>
-  <p>Each device has a serial port and baud rate to choose.</p>
-  <p>The list of serial ports refreshes every five seconds.</p>
-  <p>The last entry, <strong>Test port (echo)</strong>, is not a real device. Everything sent to it is received back unchanged, so you can try the application without connecting hardware.</p>
-  <p>If a selected serial port disconnects, the application remembers it and selects it again when the port reconnects.</p>
-  <p>The baud rate must match the device. 3D printers commonly use <code>115200</code> baud, while many Arduino sketches use <code>9600</code> baud.</p>
+  <p>Pick a serial port and a baud rate for each device. A port selected in one row is hidden from the others.</p>
+  <p>The port list refreshes every five seconds.</p>
+  <p>The last entry, <strong>Test port (echo)</strong>, is not a real device: it sends back everything it receives. Use it to try the application without hardware.</p>
+  <p>If a selected port disconnects, its row shows it as <strong>[Disconnected]</strong> and selects it again when it reconnects.</p>
+  <p>The baud rate must match the device. 3D printers usually use <code>115,200</code> and many Arduino sketches use <code>9,600</code>.</p>
 </body>
 </html>
