@@ -34,7 +34,6 @@ class TerminalColor(StrEnum):
     """Colors of the always-dark serial terminal."""
 
     BACKGROUND = "#000000"
-    TEXT = "#e0e0e0"
     SELECTION_BACKGROUND = "#006600"
     SELECTION_TEXT = "#ffffff"
     EVENT = "#40c4ff"

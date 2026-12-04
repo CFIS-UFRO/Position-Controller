@@ -2,12 +2,7 @@
 
 from PySide6.QtCore import QDateTime, Slot
 from PySide6.QtGui import QColor, QFontDatabase, QTextCharFormat, QTextCursor
-from PySide6.QtWidgets import (
-    QPlainTextEdit,
-    QSizePolicy,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QPlainTextEdit, QVBoxLayout, QWidget
 
 from src.core.serial_port_monitor import SerialActivity
 from src.gui.utils.colors import TerminalColor
@@ -22,7 +17,7 @@ class TerminalWidget(HelpGroupBox):
     MAXIMUM_LINE_COUNT = 500
     INITIAL_HEIGHT = 250
     MINIMUM_HEIGHT = 96
-    ACTIVITY_TEXT_COLORS = {
+    _ACTIVITY_TEXT_COLORS = {
         SerialActivity.FAILED: TerminalColor.FAILED,
         SerialActivity.TX: TerminalColor.TX,
         SerialActivity.RX: TerminalColor.RX,
@@ -31,23 +26,18 @@ class TerminalWidget(HelpGroupBox):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__("terminal", parent)
         self.setMinimumHeight(self.MINIMUM_HEIGHT)
-        self.setSizePolicy(
-            QSizePolicy.Policy.Expanding,
-            QSizePolicy.Policy.Expanding,
-        )
+        # Read-only, unwrapped monospace output that keeps only the newest lines
         layout = QVBoxLayout(self.content_group_box)
         layout.setContentsMargins(8, 8, 8, 8)
         self._output = QPlainTextEdit(self.content_group_box)
         self._output.setReadOnly(True)
         self._output.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self._output.setFont(
-            QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
-        )
+        self._output.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         self._output.document().setMaximumBlockCount(self.MAXIMUM_LINE_COUNT)
+        # Always-dark terminal colors, whatever the application theme
         self._output.setStyleSheet(
             "QPlainTextEdit {"
             f"background-color: {TerminalColor.BACKGROUND};"
-            f"color: {TerminalColor.TEXT};"
             f"selection-background-color: {TerminalColor.SELECTION_BACKGROUND};"
             f"selection-color: {TerminalColor.SELECTION_TEXT};"
             "}"
@@ -60,7 +50,7 @@ class TerminalWidget(HelpGroupBox):
         timestamp = QDateTime.currentDateTime().toString("HH:mm:ss")
         text_format = QTextCharFormat()
         text_format.setForeground(
-            QColor(self.ACTIVITY_TEXT_COLORS.get(activity, TerminalColor.EVENT))
+            QColor(self._ACTIVITY_TEXT_COLORS.get(activity, TerminalColor.EVENT))
         )
         cursor = self._output.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.End)
