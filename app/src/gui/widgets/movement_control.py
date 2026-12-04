@@ -1,6 +1,6 @@
 """Positioning controls for broadcasting G-code movements."""
 
-from PySide6.QtCore import Qt, Slot
+from PySide6.QtCore import Slot
 from PySide6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
@@ -26,6 +26,7 @@ class MovementControl(HelpGroupBox):
     MINIMUM_SPEED_MM_S = 0.1
     MAXIMUM_SPEED_MM_S = 1_000.0
     DEFAULT_SPEED_MM_S = 50.0
+    _AXES = ("X", "Y", "Z")
 
     def __init__(
         self,
@@ -37,108 +38,89 @@ class MovementControl(HelpGroupBox):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
-        # Movement form
+        # Movement form with labels in the first column, separators aligned in the second and
+        # inputs in the third
         layout = QGridLayout(self.content_group_box)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setHorizontalSpacing(6)
         layout.setVerticalSpacing(8)
         layout.setColumnStretch(2, 1)
-        self._set_origin_button = QPushButton(
-            "Set Current Position as Origin",
-            self.content_group_box,
+        # Origin commands, one full-width button each
+        origin_commands = (
+            ("Set Current Position as Origin", gcode_controller.set_current_position_as_origin),
+            ("Go to Home and Set as Origin", gcode_controller.go_to_home_and_set_as_origin),
+            ("Go to Origin", self._go_to_origin),
         )
-        self._set_origin_button.clicked.connect(self._set_current_position_as_origin)
-        layout.addWidget(self._set_origin_button, 0, 0, 1, 3)
-        self._go_to_home_button = QPushButton(
-            "Go to Home and Set as Origin",
-            self.content_group_box,
-        )
-        self._go_to_home_button.clicked.connect(self._go_to_home_and_set_as_origin)
-        layout.addWidget(self._go_to_home_button, 1, 0, 1, 3)
-        self._go_to_origin_button = QPushButton("Go to Origin", self.content_group_box)
-        self._go_to_origin_button.clicked.connect(self._go_to_origin)
-        layout.addWidget(self._go_to_origin_button, 2, 0, 1, 3)
-        layout.addWidget(QLabel("Movement type", self.content_group_box), 3, 0)
-        layout.addWidget(QLabel(":", self.content_group_box), 3, 1)
+        origin_buttons = []
+        for row, (text, command) in enumerate(origin_commands):
+            button = QPushButton(text, self.content_group_box)
+            button.clicked.connect(command)
+            layout.addWidget(button, row, 0, 1, 3)
+            origin_buttons.append(button)
+        # Movement type, target coordinates and speed
         self._movement_type_selector = QComboBox(self.content_group_box)
         self._movement_type_selector.addItem("Relative", MovementMode.RELATIVE)
         self._movement_type_selector.addItem("Absolute", MovementMode.ABSOLUTE)
-        layout.addWidget(self._movement_type_selector, 3, 2)
-        self._x_selector = self._create_coordinate_selector()
-        self._y_selector = self._create_coordinate_selector()
-        self._z_selector = self._create_coordinate_selector()
-        for row_index, (axis, selector) in enumerate(
-            (
-                ("X", self._x_selector),
-                ("Y", self._y_selector),
-                ("Z", self._z_selector),
-            ),
-            start=4,
-        ):
-            layout.addWidget(QLabel(axis, self.content_group_box), row_index, 0)
-            layout.addWidget(QLabel(":", self.content_group_box), row_index, 1)
-            layout.addWidget(selector, row_index, 2)
-        layout.addWidget(QLabel("Speed", self.content_group_box), 7, 0)
-        layout.addWidget(QLabel(":", self.content_group_box), 7, 1)
-        self._speed_selector = QDoubleSpinBox(self.content_group_box)
-        self._speed_selector.setRange(self.MINIMUM_SPEED_MM_S, self.MAXIMUM_SPEED_MM_S)
-        self._speed_selector.setDecimals(3)
-        self._speed_selector.setSingleStep(1.0)
-        self._speed_selector.setSuffix(" mm/s")
-        self._speed_selector.setValue(self.DEFAULT_SPEED_MM_S)
-        layout.addWidget(self._speed_selector, 7, 2)
-        self._send_movement_button = QPushButton(
-            "Send Movement",
-            self.content_group_box,
+        self._coordinate_selectors = tuple(
+            self._create_spin_box(
+                self.MINIMUM_COORDINATE_MM,
+                self.MAXIMUM_COORDINATE_MM,
+                0.0,
+                " mm",
+            )
+            for _axis in self._AXES
         )
-        self._send_movement_button.clicked.connect(self._send_movement)
-        layout.addWidget(
-            self._send_movement_button,
-            8,
-            0,
-            1,
-            3,
+        self._speed_selector = self._create_spin_box(
+            self.MINIMUM_SPEED_MM_S,
+            self.MAXIMUM_SPEED_MM_S,
+            self.DEFAULT_SPEED_MM_S,
+            " mm/s",
         )
-        layout.setRowStretch(9, 1)
-        self._set_command_buttons_enabled(bool(self._serial_port_monitor.connected_device_ports))
+        form_rows = (
+            ("Movement type", self._movement_type_selector),
+            *zip(self._AXES, self._coordinate_selectors),
+            ("Speed", self._speed_selector),
+        )
+        for row, (label_text, widget) in enumerate(form_rows, start=len(origin_commands)):
+            layout.addWidget(QLabel(label_text, self.content_group_box), row, 0)
+            layout.addWidget(QLabel(":", self.content_group_box), row, 1)
+            layout.addWidget(widget, row, 2)
+        # Full-width send button below the form
+        send_movement_button = QPushButton("Send Movement", self.content_group_box)
+        send_movement_button.clicked.connect(self._send_movement)
+        layout.addWidget(send_movement_button, layout.rowCount(), 0, 1, 3)
+        # Commands are available only while a device is connected
+        self._command_buttons = (*origin_buttons, send_movement_button)
+        self.refresh_serial_connection_state()
 
-    def _create_coordinate_selector(self) -> QDoubleSpinBox:
-        selector = QDoubleSpinBox(self.content_group_box)
-        selector.setRange(self.MINIMUM_COORDINATE_MM, self.MAXIMUM_COORDINATE_MM)
-        selector.setDecimals(3)
-        selector.setSingleStep(1.0)
-        selector.setSuffix(" mm")
-        selector.setValue(0.0)
-        return selector
+    @Slot()
+    def refresh_serial_connection_state(self) -> None:
+        """Update command availability after a serial connection changes."""
+        has_connection = bool(self._serial_port_monitor.connected_device_ports)
+        for button in self._command_buttons:
+            button.setEnabled(has_connection)
 
-    def _set_current_position_as_origin(self) -> None:
-        self._gcode_controller.set_current_position_as_origin()
-
-    def _go_to_home_and_set_as_origin(self) -> None:
-        self._gcode_controller.go_to_home_and_set_as_origin()
+    def _create_spin_box(
+        self,
+        minimum: float,
+        maximum: float,
+        value: float,
+        suffix: str,
+    ) -> QDoubleSpinBox:
+        spin_box = QDoubleSpinBox(self.content_group_box)
+        spin_box.setRange(minimum, maximum)
+        spin_box.setDecimals(3)
+        spin_box.setSingleStep(1.0)
+        spin_box.setSuffix(suffix)
+        spin_box.setValue(value)
+        return spin_box
 
     def _go_to_origin(self) -> None:
         self._gcode_controller.go_to_origin(self._speed_selector.value())
 
     def _send_movement(self) -> None:
-        movement_mode = self._movement_type_selector.currentData()
-        if not isinstance(movement_mode, MovementMode):
-            return
         self._gcode_controller.move(
-            movement_mode,
-            self._x_selector.value(),
-            self._y_selector.value(),
-            self._z_selector.value(),
+            self._movement_type_selector.currentData(),
+            *(selector.value() for selector in self._coordinate_selectors),
             self._speed_selector.value(),
         )
-
-    @Slot()
-    def refresh_serial_connection_state(self) -> None:
-        """Update command availability after a serial connection changes."""
-        self._set_command_buttons_enabled(bool(self._serial_port_monitor.connected_device_ports))
-
-    def _set_command_buttons_enabled(self, enabled: bool) -> None:
-        self._set_origin_button.setEnabled(enabled)
-        self._go_to_home_button.setEnabled(enabled)
-        self._go_to_origin_button.setEnabled(enabled)
-        self._send_movement_button.setEnabled(enabled)
