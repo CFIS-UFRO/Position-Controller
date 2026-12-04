@@ -117,6 +117,7 @@ def ask_update_type() -> str:
 def ask_release_changes() -> list[str]:
     """Collect one or more human-readable release notes."""
     print("Release description. Enter one change per line and use an empty line to finish.")
+    print("Start a line with [c] to mark it as a code-only change.")
     changes = []
     while True:
         change = normalize_release_change(input())
