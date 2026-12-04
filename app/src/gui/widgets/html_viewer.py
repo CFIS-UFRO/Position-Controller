@@ -1,21 +1,28 @@
-"""Theme-aware HTML viewer used for release notes."""
+"""Theme-aware HTML viewer used for release notes and help manuals."""
 
-from dataclasses import dataclass
-
-from PySide6.QtWidgets import QApplication, QTextBrowser, QWidget
+from PySide6.QtWidgets import QTextBrowser, QWidget
 
 from src.gui.utils.colors import is_dark_mode
 
 # --------------------------------------------------------------------------------------------------
-# Style
+# Theme colors
 # --------------------------------------------------------------------------------------------------
-@dataclass(frozen=True)
-class HtmlViewerStyle:
-    """HTML viewer style settings."""
-
-    include_links: bool = False
-    include_h1: bool = False
-    h2_margin: str = "0 0 8px"
+_DARK_COLORS = {
+    "background": "#242629",
+    "text": "#f1f3f5",
+    "heading": "#ffffff",
+    "link": "#8ab4f8",
+    "code_background": "#34373b",
+    "code_text": "#f1f3f5",
+}
+_LIGHT_COLORS = {
+    "background": "#e6e8eb",
+    "text": "#222222",
+    "heading": "#111111",
+    "link": "#1f5fbf",
+    "code_background": "#d8dde3",
+    "code_text": "#222222",
+}
 
 # --------------------------------------------------------------------------------------------------
 # Widget
@@ -25,36 +32,31 @@ class HtmlViewer(QTextBrowser):
 
     def __init__(
         self,
-        style: HtmlViewerStyle | None = None,
+        h2_margin: str = "0 0 8px",
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self._viewer_style = style or HtmlViewerStyle()
-        self.apply_theme()
+        self._apply_theme(h2_margin)
 
-    def apply_theme(self) -> None:
-        """Apply colors based on the current Qt palette."""
-        colors = self._get_theme_colors()
-        font_family = QApplication.font().family()
+    def _apply_theme(self, h2_margin: str) -> None:
+        # Colors follow the color scheme active when the viewer is created
+        colors = _DARK_COLORS if is_dark_mode() else _LIGHT_COLORS
         self.setStyleSheet(
-            f"QTextBrowser, QTextBrowser viewport {{"
-            f"background-color: {colors['background']}; color: {colors['text']};"
-            "}"
+            f"QTextBrowser {{ background-color: {colors['background']}; color: {colors['text']}; }}"
         )
         self.document().setDefaultStyleSheet(
             f"""
             html, body {{
                 background-color: {colors["background"]};
                 color: {colors["text"]};
-                font-family: "{font_family}";
                 margin: 20px;
                 line-height: 1.5;
             }}
             h1, h2, h3 {{ color: {colors["heading"]}; }}
-            {self._get_h1_style_sheet()}
-            h2 {{ font-size: 18px; margin: {self._viewer_style.h2_margin}; }}
+            h1 {{ font-size: 24px; margin: 0 0 16px; }}
+            h2 {{ font-size: 18px; margin: {h2_margin}; }}
             p, li {{ font-size: 14px; }}
-            {self._get_link_style_sheet(colors)}
+            a {{ color: {colors["link"]}; }}
             code {{
                 background-color: {colors["code_background"]};
                 color: {colors["code_text"]};
@@ -62,32 +64,3 @@ class HtmlViewer(QTextBrowser):
             }}
             """
         )
-
-    def _get_theme_colors(self) -> dict[str, str]:
-        if is_dark_mode():
-            return {
-                "background": "#242629",
-                "text": "#f1f3f5",
-                "heading": "#ffffff",
-                "link": "#8ab4f8",
-                "code_background": "#34373b",
-                "code_text": "#f1f3f5",
-            }
-        return {
-            "background": "#e6e8eb",
-            "text": "#222222",
-            "heading": "#111111",
-            "link": "#1f5fbf",
-            "code_background": "#d8dde3",
-            "code_text": "#222222",
-        }
-
-    def _get_h1_style_sheet(self) -> str:
-        if not self._viewer_style.include_h1:
-            return ""
-        return "h1 { font-size: 24px; margin: 0 0 16px; }"
-
-    def _get_link_style_sheet(self, colors: dict[str, str]) -> str:
-        if not self._viewer_style.include_links:
-            return ""
-        return f"a {{ color: {colors['link']}; }}"

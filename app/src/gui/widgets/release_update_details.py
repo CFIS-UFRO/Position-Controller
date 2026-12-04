@@ -40,6 +40,5 @@ class ReleaseUpdateDetails(QGroupBox):
         version_layout.setColumnStretch(2, 1)
         layout.addLayout(version_layout)
         release_notes = HtmlViewer(parent=self)
-        release_notes.setOpenExternalLinks(False)
         release_notes.setHtml(format_release_entries_html(check_result.releases))
         layout.addWidget(release_notes, 1)

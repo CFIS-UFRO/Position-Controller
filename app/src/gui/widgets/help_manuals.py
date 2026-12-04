@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 
 from src.gui.paths import HELP_DIR
 from src.gui.utils.help import get_help_manuals
-from src.gui.widgets.html_viewer import HtmlViewer, HtmlViewerStyle
+from src.gui.widgets.html_viewer import HtmlViewer
 
 # --------------------------------------------------------------------------------------------------
 # Item data roles
@@ -62,10 +62,7 @@ class HelpManuals(QGroupBox):
         self._search_timer.timeout.connect(self._apply_search_filter)
         self._search_input.textChanged.connect(self._search_timer.start)
         # Viewer that loads manual pages from the help directory and opens web links externally
-        self._manual_viewer = HtmlViewer(
-            HtmlViewerStyle(include_links=True, include_h1=True, h2_margin="24px 0 8px"),
-            splitter,
-        )
+        self._manual_viewer = HtmlViewer(h2_margin="24px 0 8px", parent=splitter)
         self._manual_viewer.setSearchPaths([str(HELP_DIR)])
         self._manual_viewer.setOpenExternalLinks(True)
         splitter.addWidget(self._manual_viewer)
