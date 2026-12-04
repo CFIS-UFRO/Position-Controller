@@ -7,6 +7,7 @@ import tomllib
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict
 from urllib.request import Request, urlopen
 
 from src.config import RELEASE_HTTP_USER_AGENT, RELEASE_REPOSITORY_NAME
@@ -24,6 +25,14 @@ GITHUB_LATEST_RELEASE_API_URL = (
 # --------------------------------------------------------------------------------------------------
 # Data models
 # --------------------------------------------------------------------------------------------------
+class ReleaseEntry(TypedDict):
+    """Release-history entry as written by the release script."""
+
+    version: str
+    created_at_utc: str  # ISO 8601 timestamp with UTC offset
+    changes: list[str]
+
+# --------------------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class UpdateCheckResult:
     """Latest published release compared against the installed version."""
@@ -32,7 +41,7 @@ class UpdateCheckResult:
     latest_version: str
     archive_sha256: str
     archive_url: str
-    releases: list[dict[str, object]]  # Release history entries (version, date, changes)
+    releases: list[ReleaseEntry]
 
     @property
     def is_update_available(self) -> bool:

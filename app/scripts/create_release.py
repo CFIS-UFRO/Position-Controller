@@ -17,7 +17,7 @@ from src.core.paths import (
     RELEASES_FILE_PATH,
     UV_LOCK_FILE_PATH,
 )
-from src.core.releases import get_current_version, parse_semantic_version
+from src.core.releases import ReleaseEntry, get_current_version, parse_semantic_version
 from src.core.tmp import get_tmp_file_path
 
 # --------------------------------------------------------------------------------------------------
@@ -174,9 +174,9 @@ def update_project_version(update_type: str) -> tuple[str, str]:
         file_path.write_text(content, encoding="utf-8")
     return previous_version, new_version
 # --------------------------------------------------------------------------------------------------
-def append_release_entry(version: str, changes: list[str]) -> list[dict[str, object]]:
+def append_release_entry(version: str, changes: list[str]) -> list[ReleaseEntry]:
     """Append a release entry to the release-history file and return all entries."""
-    releases = []
+    releases: list[ReleaseEntry] = []
     if RELEASES_FILE_PATH.exists():
         releases = json.loads(RELEASES_FILE_PATH.read_text(encoding="utf-8"))["releases"]
     releases.append(
@@ -213,7 +213,7 @@ def write_release_metadata(
     metadata_file_path: Path,
     version: str,
     archive_sha256: str,
-    releases: list[dict[str, object]],
+    releases: list[ReleaseEntry],
 ) -> None:
     """Write the updater metadata JSON published alongside the archive."""
     metadata = {
