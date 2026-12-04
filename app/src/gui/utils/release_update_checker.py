@@ -33,8 +33,8 @@ class ReleaseUpdateChecker(QObject):
             check_result = check_for_updates()
         except Exception as exc:
             logger.exception("Could not check for updates")
-            self.is_running = False
-            self.failed.emit(str(exc))
+            signal, payload = self.failed, str(exc)
         else:
-            self.is_running = False
-            self.succeeded.emit(check_result)
+            signal, payload = self.succeeded, check_result
+        self.is_running = False
+        signal.emit(payload)
