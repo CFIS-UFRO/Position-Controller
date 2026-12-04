@@ -63,6 +63,8 @@ class KeyboardMovementControl(HelpGroupBox):
         # Movement settings, enabled as a whole only while keyboard control is armed. Labels in the
         # first column, separators aligned in the second, controls in the third.
         self._movement_settings = QWidget(self.content_group_box)
+        # Clicking its blank area takes the focus out of a spin box so the movement keys work again
+        self._movement_settings.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         content_layout.addWidget(self._movement_settings)
         layout = QGridLayout(self._movement_settings)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -168,6 +170,8 @@ class KeyboardMovementControl(HelpGroupBox):
         spin_box.setSingleStep(1.0)
         spin_box.setSuffix(suffix)
         spin_box.setValue(value)
+        # Pressing Enter commits the value and hands the focus back so the movement keys work again
+        spin_box.lineEdit().returnPressed.connect(self._movement_settings.setFocus)
         return spin_box
 
     def _move(self, axis_index: int, sign: float) -> None:
