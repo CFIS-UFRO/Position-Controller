@@ -70,32 +70,31 @@ class KeyboardMovementControl(HelpGroupBox):
         layout.setVerticalSpacing(8)
         layout.setColumnStretch(2, 1)
         # Axis table header, with "−" and "+" above each row's keys and "Step" above its distance
-        direction_labels = [QLabel(text, self.content_group_box) for text in ("−", "+")]
+        direction_labels = [QLabel(text, self._movement_settings) for text in ("−", "+")]
         for direction_label in direction_labels:
             direction_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             direction_label.setFixedWidth(self.KEY_WIDTH)
-        step_label = QLabel("Step", self.content_group_box)
+        step_label = QLabel("Step", self._movement_settings)
         step_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         header_cell = self._create_axis_cell("", direction_labels)
         layout.addWidget(header_cell, 0, 0)
         layout.addWidget(step_label, 0, 2)
         # One row per axis with its keys and the distance moved per key press. The keys are window
-        # shortcuts: they fire only while this window is active, text inputs keep the letters
-        # typed into them, and a held key moves only once.
-        self._movement_shortcuts: list[QShortcut] = []
-        distance_selectors: list[QDoubleSpinBox] = []
+        # shortcuts owned by the movement settings, so they follow its enabled state: they fire
+        # only while armed and this window is active, text inputs keep the letters typed into
+        # them, and a held key moves only once.
+        self._distance_selectors: list[QDoubleSpinBox] = []
         for axis_index, (axis_name, negative_key, positive_key) in enumerate(self._AXIS_KEYS):
             row = axis_index + 1
             key_labels = []
             for key, sign in ((negative_key, -1.0), (positive_key, 1.0)):
                 key_labels.append(self._create_key_label(key))
-                shortcut = QShortcut(QKeySequence(key), self)
+                shortcut = QShortcut(QKeySequence(key), self._movement_settings)
                 shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
                 shortcut.setAutoRepeat(False)
                 shortcut.activated.connect(
                     lambda axis_index=axis_index, sign=sign: self._move(axis_index, sign)
                 )
-                self._movement_shortcuts.append(shortcut)
             axis_cell = self._create_axis_cell(axis_name, key_labels)
             selector = self._create_spin_box(
                 self.MINIMUM_DISTANCE_MM,
@@ -104,15 +103,13 @@ class KeyboardMovementControl(HelpGroupBox):
                 " mm",
             )
             layout.addWidget(axis_cell, row, 0)
-            layout.addWidget(QLabel(":", self.content_group_box), row, 1)
+            layout.addWidget(QLabel(":", self._movement_settings), row, 1)
             layout.addWidget(selector, row, 2)
-            distance_selectors.append(selector)
-        self._distance_selectors = tuple(distance_selectors)
+            self._distance_selectors.append(selector)
         # Movement speed
         speed_row = len(self._AXIS_KEYS) + 1
-        speed_label = QLabel("Speed", self.content_group_box)
-        layout.addWidget(speed_label, speed_row, 0)
-        layout.addWidget(QLabel(":", self.content_group_box), speed_row, 1)
+        layout.addWidget(QLabel("Speed", self._movement_settings), speed_row, 0)
+        layout.addWidget(QLabel(":", self._movement_settings), speed_row, 1)
         self._speed_selector = self._create_spin_box(
             self.MINIMUM_SPEED_MM_S,
             self.MAXIMUM_SPEED_MM_S,
@@ -131,12 +128,10 @@ class KeyboardMovementControl(HelpGroupBox):
         self._activation_checkbox.setEnabled(has_connection)
         is_armed = has_connection and self._activation_checkbox.isChecked()
         self._movement_settings.setEnabled(is_armed)
-        for shortcut in self._movement_shortcuts:
-            shortcut.setEnabled(is_armed)
 
     def _create_axis_cell(self, axis_name: str, keys: list[QLabel]) -> QWidget:
         # Axis name in a fixed-width slot so the keys of every row and the header line up after it
-        cell = QWidget(self.content_group_box)
+        cell = QWidget(self._movement_settings)
         cell_layout = QHBoxLayout(cell)
         cell_layout.setContentsMargins(0, 0, 0, 0)
         cell_layout.setSpacing(4)
@@ -151,7 +146,7 @@ class KeyboardMovementControl(HelpGroupBox):
 
     def _create_key_label(self, key: Qt.Key) -> QLabel:
         # Draw the key name as a small keycap
-        key_label = QLabel(QKeySequence(key).toString(), self.content_group_box)
+        key_label = QLabel(QKeySequence(key).toString(), self._movement_settings)
         key_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         key_label.setFixedWidth(self.KEY_WIDTH)
         key_label.setStyleSheet(
@@ -167,7 +162,7 @@ class KeyboardMovementControl(HelpGroupBox):
         value: float,
         suffix: str,
     ) -> QDoubleSpinBox:
-        spin_box = QDoubleSpinBox(self.content_group_box)
+        spin_box = QDoubleSpinBox(self._movement_settings)
         spin_box.setRange(minimum, maximum)
         spin_box.setDecimals(3)
         spin_box.setSingleStep(1.0)
@@ -178,8 +173,4 @@ class KeyboardMovementControl(HelpGroupBox):
     def _move(self, axis_index: int, sign: float) -> None:
         distances = [0.0, 0.0, 0.0]
         distances[axis_index] = sign * self._distance_selectors[axis_index].value()
-        self._gcode_controller.move(
-            MovementMode.RELATIVE,
-            *distances,
-            self._speed_selector.value(),
-        )
+        self._gcode_controller.move(MovementMode.RELATIVE, *distances, self._speed_selector.value())
