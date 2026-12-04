@@ -62,7 +62,7 @@ class HelpManuals(QGroupBox):
         self._search_timer.timeout.connect(self._apply_search_filter)
         self._search_input.textChanged.connect(self._search_timer.start)
         # Viewer that loads manual pages from the help directory and opens web links externally
-        self._manual_viewer = HtmlViewer(h2_margin="24px 0 8px", parent=splitter)
+        self._manual_viewer = HtmlViewer(splitter)
         self._manual_viewer.setSearchPaths([str(HELP_DIR)])
         self._manual_viewer.setOpenExternalLinks(True)
         splitter.addWidget(self._manual_viewer)
