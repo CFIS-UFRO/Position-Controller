@@ -121,7 +121,9 @@ class DeviceSerialPortSelector(HelpWidget):
         # Removing a row also discards its current and remembered assignment.
         row = self._rows.pop()
         for widget in row.widgets:
+            # Unparented first so the widget disappears now, not when it is finally deleted
             self._grid_layout.removeWidget(widget)
+            widget.setParent(None)
             widget.deleteLater()
 
     @Slot(list)
