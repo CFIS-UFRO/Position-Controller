@@ -58,7 +58,6 @@ class DeviceSerialPortSelector(HelpGroupBox):
         # Serial-port and per-row selection state
         self._available_serial_ports = serial_port_monitor.serial_ports
         self._rows: list[_DeviceRow] = []
-        self._selection_enabled = True
         self._last_emitted_configuration: tuple[
             tuple[str | None, ...],
             tuple[int, ...],
@@ -98,12 +97,8 @@ class DeviceSerialPortSelector(HelpGroupBox):
         }
 
     def set_selection_enabled(self, enabled: bool) -> None:
-        """Enable or disable the device count, serial-port, and baud selectors."""
-        self._selection_enabled = enabled
-        self._device_count_selector.setEnabled(enabled)
-        for row in self._rows:
-            row.port_selector.setEnabled(enabled)
-            row.baud_rate_selector.setEnabled(enabled)
+        """Enable or disable the whole device selection content."""
+        self.content_group_box.setEnabled(enabled)
 
     def _set_device_count(self, device_count: int) -> None:
         # Grow or shrink from the end so existing row assignments remain stable.
@@ -119,14 +114,12 @@ class DeviceSerialPortSelector(HelpGroupBox):
         label = QLabel(f"Device {row_number}", self.content_group_box)
         separator = QLabel(":", self.content_group_box)
         selector = QComboBox(self.content_group_box)
-        selector.setEnabled(self._selection_enabled)
         baud_rate_selector = QComboBox(self.content_group_box)
         for baud_rate in self.BAUD_RATES:
             baud_rate_selector.addItem(f"{baud_rate:,}", baud_rate)
         baud_rate_selector.setCurrentIndex(
             baud_rate_selector.findData(self.DEFAULT_BAUD_RATE)
         )
-        baud_rate_selector.setEnabled(self._selection_enabled)
         row = _DeviceRow(label, separator, selector, baud_rate_selector)
         selector.currentIndexChanged.connect(lambda: self._handle_device_selection_changed(row))
         baud_rate_selector.currentIndexChanged.connect(self._emit_configuration_changed)
