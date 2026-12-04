@@ -37,12 +37,15 @@ class TerminalWidget(HelpWidget):
         self._output.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self._output.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         self._output.document().setMaximumBlockCount(self.MAXIMUM_LINE_COUNT)
-        # Always-dark terminal colors, whatever the application theme
+        # Always-dark terminal with rounded corners, whatever the application theme
         self._output.setStyleSheet(
             "QPlainTextEdit {"
             f"background-color: {TerminalColor.BACKGROUND};"
             f"selection-background-color: {TerminalColor.SELECTION_BACKGROUND};"
             f"selection-color: {TerminalColor.SELECTION_TEXT};"
+            "border: none;"
+            "border-radius: 6px;"
+            "padding: 4px;"
             "}"
         )
         layout.addWidget(self._output)
