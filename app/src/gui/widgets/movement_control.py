@@ -47,9 +47,9 @@ class MovementControl(HelpGroupBox):
         layout.setColumnStretch(2, 1)
         # Origin commands, one full-width button each
         origin_commands = (
-            ("Set Current Position as Origin", gcode_controller.set_current_position_as_origin),
-            ("Go to Home and Set as Origin", gcode_controller.go_to_home_and_set_as_origin),
-            ("Go to Origin", self._go_to_origin),
+            ("Set current position as origin", gcode_controller.set_current_position_as_origin),
+            ("Go to home and set as origin", gcode_controller.go_to_home_and_set_as_origin),
+            ("Go to origin", self._go_to_origin),
         )
         origin_buttons = []
         for row, (text, command) in enumerate(origin_commands):
@@ -86,7 +86,7 @@ class MovementControl(HelpGroupBox):
             layout.addWidget(QLabel(":", self.content_group_box), row, 1)
             layout.addWidget(widget, row, 2)
         # Full-width send button below the form
-        send_movement_button = QPushButton("Send Movement", self.content_group_box)
+        send_movement_button = QPushButton("Send movement", self.content_group_box)
         send_movement_button.clicked.connect(self._send_movement)
         layout.addWidget(send_movement_button, layout.rowCount(), 0, 1, 3)
         # Commands are available only while a device is connected

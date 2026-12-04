@@ -9,9 +9,9 @@
   <p>Use this panel to set the origin of the connected devices, return to it, or send a movement. Absolute movements are measured from the current origin.</p>
   <h2>Origin</h2>
   <ul>
-    <li><strong>Set Current Position as Origin</strong> marks the current X, Y and Z position as zero using <code>G92 X0 Y0 Z0</code>. It changes the coordinates but does not move the device.</li>
-    <li><strong>Go to Home and Set as Origin</strong> moves all axes to their hardware home position using <code>G28</code>. Homing replaces any origin set before, so the home becomes the origin. Make sure the path is clear, the limit switches are working, and every connected device can be homed safely. The exact sequence depends on the controller firmware.</li>
-    <li><strong>Go to Origin</strong> moves to X0 Y0 Z0 at the entered speed using <code>G90</code> and <code>G1</code>. All axes move at the same time in a straight line, so check that the path is clear.</li>
+    <li><strong>Set current position as origin</strong> marks the current X, Y and Z position as zero using <code>G92 X0 Y0 Z0</code>. It changes the coordinates but does not move the device.</li>
+    <li><strong>Go to home and set as origin</strong> moves all axes to their hardware home position using <code>G28</code>. Homing replaces any origin set before, so the home becomes the origin. Make sure the path is clear, the limit switches are working, and every connected device can be homed safely. The exact sequence depends on the controller firmware.</li>
+    <li><strong>Go to origin</strong> moves to X0 Y0 Z0 at the entered speed using <code>G90</code> and <code>G1</code>. All axes move at the same time in a straight line, so check that the path is clear.</li>
   </ul>
   <h2>Movement Type</h2>
   <ul>
@@ -19,7 +19,7 @@
     <li><strong>Absolute:</strong> move to the entered coordinates relative to the current origin.</li>
   </ul>
   <h2>Coordinates and Speed</h2>
-  <p>Enter X, Y and Z in millimetres and the speed in millimetres per second. Click <strong>Send Movement</strong> to send the same <code>G1</code> movement to every connected device.</p>
+  <p>Enter X, Y and Z in millimetres and the speed in millimetres per second. Click <strong>Send movement</strong> to send the same <code>G1</code> movement to every connected device.</p>
   <p>Before sending it, double-check the movement type, origin, coordinates and available travel.</p>
 </body>
 </html>
