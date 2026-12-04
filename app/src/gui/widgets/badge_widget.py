@@ -1,7 +1,21 @@
 """Reusable badge label widget."""
 
+from enum import StrEnum
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QWidget
+
+
+# --------------------------------------------------------------------------------------------------
+# Colors
+# --------------------------------------------------------------------------------------------------
+class BadgeColor(StrEnum):
+    """Background colors supported by the badge."""
+
+    GRAY = "#6f7378"
+    GREEN = "#1f8f4d"
+    ORANGE = "#c46a1a"
+    RED = "#b43a35"
 
 
 # --------------------------------------------------------------------------------------------------
@@ -10,17 +24,10 @@ from PySide6.QtWidgets import QLabel, QWidget
 class BadgeWidget(QLabel):
     """Display centered text on a rounded, colored background."""
 
-    COLORS = {
-        "gray": "#6f7378",
-        "green": "#1f8f4d",
-        "orange": "#c46a1a",
-        "red": "#b43a35",
-    }
-
     def __init__(
         self,
         text: str,
-        color: str,
+        color: BadgeColor,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(text, parent)
@@ -28,16 +35,11 @@ class BadgeWidget(QLabel):
         self.setFixedHeight(24)
         self.set_color(color)
 
-    def set_color(self, color: str) -> None:
-        """Set the badge background to a supported named color."""
-        if color not in self.COLORS:
-            supported_colors = ", ".join(sorted(self.COLORS))
-            raise ValueError(
-                f"Unsupported badge color '{color}'. Supported colors: {supported_colors}"
-            )
+    def set_color(self, color: BadgeColor) -> None:
+        """Set the badge background color."""
         self.setStyleSheet(
             f"""
-            background-color: {self.COLORS[color]};
+            background-color: {color};
             border-radius: 12px;
             color: white;
             font-size: 12px;
