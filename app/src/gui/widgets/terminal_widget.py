@@ -1,7 +1,9 @@
 """Bounded terminal-style serial communication display."""
 
+import html
+
 from PySide6.QtCore import QDateTime, Slot
-from PySide6.QtGui import QColor, QFontDatabase, QTextCharFormat, QTextCursor
+from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QPlainTextEdit, QVBoxLayout, QWidget
 
 from src.core.serial_port_monitor import SerialActivity
@@ -46,20 +48,15 @@ class TerminalWidget(HelpGroupBox):
 
     @Slot(object, str, str)
     def append_serial_activity(self, activity: SerialActivity, device_port: str, text: str) -> None:
-        """Append one serial-port activity as timestamped lines and scroll to the newest."""
+        """Append one serial-port activity as timestamped lines, scrolling only if at the end."""
         timestamp = QDateTime.currentDateTime().toString("HH:mm:ss")
-        text_format = QTextCharFormat()
-        text_format.setForeground(
-            QColor(self._ACTIVITY_TEXT_COLORS.get(activity, TerminalColor.EVENT))
-        )
-        cursor = self._output.textCursor()
-        cursor.movePosition(QTextCursor.MoveOperation.End)
+        color = self._ACTIVITY_TEXT_COLORS.get(activity, TerminalColor.EVENT)
+        # Each line is its own colored paragraph, with its spaces kept as they are
         for line in self._format_activity(activity, device_port, text):
-            if not self._output.document().isEmpty():
-                cursor.insertBlock()
-            cursor.insertText(f"[{timestamp}] {line}", text_format)
-        vertical_scroll_bar = self._output.verticalScrollBar()
-        vertical_scroll_bar.setValue(vertical_scroll_bar.maximum())
+            self._output.appendHtml(
+                f'<span style="color: {color}; white-space: pre;">'
+                f"{html.escape(f'[{timestamp}] {line}')}</span>"
+            )
 
     @staticmethod
     def _format_activity(activity: SerialActivity, device_port: str, text: str) -> list[str]:
