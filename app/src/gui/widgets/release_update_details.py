@@ -3,8 +3,8 @@
 from PySide6.QtWidgets import QGridLayout, QGroupBox, QLabel, QVBoxLayout, QWidget
 
 from src.core.releases import UpdateCheckResult
+from src.gui.utils.colors import AccentColor
 from src.gui.utils.release_notes import format_release_entries_html
-from src.gui.widgets.badge_widget import BadgeColor
 from src.gui.widgets.html_viewer import HtmlViewer
 
 # --------------------------------------------------------------------------------------------------
@@ -23,7 +23,7 @@ class ReleaseUpdateDetails(QGroupBox):
         status_style = "font-size: 14px; font-weight: 600;"
         if check_result.is_update_available:
             status_label.setText("A new version is available.")
-            status_style += f" color: {BadgeColor.GREEN};"
+            status_style += f" color: {AccentColor.GREEN};"
         status_label.setStyleSheet(status_style)
         layout.addWidget(status_label)
         # Installed and latest versions, kept compact on the left

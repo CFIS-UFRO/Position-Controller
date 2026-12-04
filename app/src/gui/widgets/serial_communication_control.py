@@ -12,7 +12,8 @@ from PySide6.QtWidgets import (
 
 from src.core.logging import logger
 from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
-from src.gui.widgets.badge_widget import BadgeColor, BadgeWidget
+from src.gui.utils.colors import AccentColor
+from src.gui.widgets.badge_widget import BadgeWidget
 from src.gui.widgets.device_serial_port_selector import DeviceSerialPortSelector
 from src.gui.widgets.help_group_box import HelpGroupBox
 
@@ -144,7 +145,7 @@ class SerialCommunicationControl(HelpGroupBox):
         row_index: int,
         label_text: str,
         status: str,
-        color: BadgeColor,
+        color: AccentColor,
         tooltip: str,
     ) -> None:
         label = QLabel(label_text, self._status_widget)
@@ -167,28 +168,28 @@ class SerialCommunicationControl(HelpGroupBox):
                 widget.setParent(None)
                 widget.deleteLater()
 
-    def _get_device_status(self, device_port: str) -> tuple[str, BadgeColor, str]:
+    def _get_device_status(self, device_port: str) -> tuple[str, AccentColor, str]:
         if not self._communication_active:
             return (
                 "Disconnected",
-                BadgeColor.GRAY,
+                AccentColor.GRAY,
                 "Communication has not been started.",
             )
         if not self._serial_port_monitor.is_device_available(device_port):
             return (
                 "Disconnected",
-                BadgeColor.RED,
+                AccentColor.RED,
                 "The selected serial port is not available.",
             )
         if self._serial_port_monitor.is_device_connected(device_port):
             return (
                 "Connected",
-                BadgeColor.GREEN,
+                AccentColor.GREEN,
                 "The serial port is open and available.",
             )
         return (
             "Not working",
-            BadgeColor.RED,
+            AccentColor.RED,
             self._serial_port_monitor.get_connection_error(device_port)
             or "The serial port could not be opened.",
         )

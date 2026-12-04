@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 
 from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.serial_port_monitor import SerialPortMonitor
-from src.gui.widgets.badge_widget import BadgeColor
+from src.gui.utils.colors import ACCENT_TEXT_COLOR, AccentColor
 from src.gui.widgets.help_group_box import HelpGroupBox
 
 # --------------------------------------------------------------------------------------------------
@@ -36,8 +36,8 @@ class _KeyCap(QLabel):
     _BASE_STYLE = "border-radius: 4px; padding: 1px 0; font-weight: 600;"
     _STYLE = f"{_BASE_STYLE} border: 1px solid palette(mid);"
     _PRESSED_STYLE = (
-        f"{_BASE_STYLE} border: 1px solid {BadgeColor.GREEN};"
-        f" background-color: {BadgeColor.GREEN}; color: white;"
+        f"{_BASE_STYLE} border: 1px solid {AccentColor.GREEN};"
+        f" background-color: {AccentColor.GREEN}; color: {ACCENT_TEXT_COLOR};"
     )
 
     def __init__(self, key: Qt.Key, parent: QWidget | None = None) -> None:

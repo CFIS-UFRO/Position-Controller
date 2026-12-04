@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.core.serial_port_monitor import SerialActivity
+from src.gui.utils.colors import TerminalColor
 from src.gui.widgets.help_group_box import HelpGroupBox
 
 # --------------------------------------------------------------------------------------------------
@@ -21,12 +22,10 @@ class TerminalWidget(HelpGroupBox):
     MAXIMUM_LINE_COUNT = 500
     INITIAL_HEIGHT = 250
     MINIMUM_HEIGHT = 96
-    DEFAULT_TEXT_COLOR = "#E0E0E0"
-    EVENT_TEXT_COLOR = "#40C4FF"
     ACTIVITY_TEXT_COLORS = {
-        SerialActivity.FAILED: "#FF5252",
-        SerialActivity.TX: "#B2FF59",
-        SerialActivity.RX: "#00E676",
+        SerialActivity.FAILED: TerminalColor.FAILED,
+        SerialActivity.TX: TerminalColor.TX,
+        SerialActivity.RX: TerminalColor.RX,
     }
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -47,10 +46,10 @@ class TerminalWidget(HelpGroupBox):
         self._output.document().setMaximumBlockCount(self.MAXIMUM_LINE_COUNT)
         self._output.setStyleSheet(
             "QPlainTextEdit {"
-            "background-color: #000000;"
-            f"color: {self.DEFAULT_TEXT_COLOR};"
-            "selection-background-color: #006600;"
-            "selection-color: #ffffff;"
+            f"background-color: {TerminalColor.BACKGROUND};"
+            f"color: {TerminalColor.TEXT};"
+            f"selection-background-color: {TerminalColor.SELECTION_BACKGROUND};"
+            f"selection-color: {TerminalColor.SELECTION_TEXT};"
             "}"
         )
         layout.addWidget(self._output)
@@ -61,7 +60,7 @@ class TerminalWidget(HelpGroupBox):
         timestamp = QDateTime.currentDateTime().toString("HH:mm:ss")
         text_format = QTextCharFormat()
         text_format.setForeground(
-            QColor(self.ACTIVITY_TEXT_COLORS.get(activity, self.EVENT_TEXT_COLOR))
+            QColor(self.ACTIVITY_TEXT_COLORS.get(activity, TerminalColor.EVENT))
         )
         cursor = self._output.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.End)
