@@ -3,7 +3,6 @@
 import re
 
 from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QGroupBox,
     QLineEdit,
@@ -64,9 +63,7 @@ class HelpManuals(QGroupBox):
             splitter,
         )
         self._manual_viewer.setSearchPaths([str(HELP_DIR)])
-        self._manual_viewer.document().setBaseUrl(QUrl.fromLocalFile(f"{HELP_DIR}/"))
-        self._manual_viewer.setOpenLinks(False)
-        self._manual_viewer.anchorClicked.connect(self._handle_manual_link_clicked)
+        self._manual_viewer.setOpenExternalLinks(True)
         splitter.addWidget(self._manual_viewer)
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
@@ -127,38 +124,9 @@ class HelpManuals(QGroupBox):
             return
         self._manual_viewer.setSource(QUrl(str(current.data(MANUAL_FILE_ROLE))))
 
-    def _handle_manual_link_clicked(self, url: QUrl) -> None:
-        if url.scheme() in {"http", "https"}:
-            QDesktopServices.openUrl(url)
-            return
-        manual_file = self._get_manual_file_from_url(url)
-        if manual_file is None or not self._select_manual_file(manual_file):
-            QDesktopServices.openUrl(url)
-
-    def _select_manual_file(self, manual_file: str) -> bool:
-        item = self._find_item(MANUAL_FILE_ROLE, manual_file)
-        if item is None:
-            return False
-        self._manual_list.setCurrentItem(item)
-        return True
-
     def _find_item(self, role: int, value: str) -> QListWidgetItem | None:
         for index in range(self._manual_list.count()):
             item = self._manual_list.item(index)
             if item is not None and item.data(role) == value:
                 return item
         return None
-
-    def _get_manual_file_from_url(self, url: QUrl) -> str | None:
-        source_path = url.toLocalFile() if url.isLocalFile() else url.toString()
-        source_path = source_path.split("#", 1)[0].split("?", 1)[0]
-        if not source_path:
-            return None
-        if url.isLocalFile():
-            try:
-                return str(
-                    HELP_DIR.joinpath(source_path).resolve().relative_to(HELP_DIR.resolve())
-                )
-            except ValueError:
-                return None
-        return source_path
