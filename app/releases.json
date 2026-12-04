@@ -37,6 +37,29 @@
         "Renamed platform launchers to place the operating-system name first",
         "Updated launchers to require the uv-managed Python environment"
       ]
+    },
+    {
+      "version": "1.1.0",
+      "created_at_utc": "2026-12-04T19:24:21.585544+00:00",
+      "changes": [
+        "Replaced the Home button with origin controls to set the origin at the current position or at home and move back to it",
+        "Redesigned keyboard movement as an axis table with keycaps that light up on each press",
+        "Keyboard movement keys now work only in the main window, so text fields and other windows keep their keys",
+        "Replaced the fake serial port script with a built-in loopback test port to try the app without a connected device",
+        "The terminal now shows only serial communication, with sent messages in purple and received ones apart",
+        "Each device's movement is now sent as a single G-code write (before, the units, the positioning mode and the move were sent as three separate writes)",
+        "Movement controls are grayed out while no device is connected",
+        "The update window no longer opens on startup when running from a git checkout",
+        "Pressing Enter in the help search no longer closes the help window",
+        "Updated the help manuals to the current interface",
+        "Visual improvements to the terminal, device selector and serial communication panel",
+        "Release notes now list code changes separately from user-facing changes",
+        "[c] Split the sources into a GUI-independent src/core package and a GUI-only src/gui package",
+        "[c] Run the serial port monitor on a single worker thread with subscribe and unsubscribe callbacks",
+        "[c] Simplified the main window by extracting its header, device controls panel and version footer into their own widgets",
+        "[c] Build the release archive with git archive and simplified the updater",
+        "[c] Logic optimizations and general improvements across the codebase"
+      ]
     }
   ]
 }
