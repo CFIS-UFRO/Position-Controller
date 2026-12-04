@@ -3,18 +3,14 @@
 from dataclasses import dataclass
 
 from PySide6.QtCore import QSignalBlocker, Signal, Slot
-from PySide6.QtWidgets import (
-    QComboBox,
-    QFrame,
-    QGridLayout,
-    QLabel,
-    QSpinBox,
-    QWidget,
-)
+from PySide6.QtWidgets import QComboBox, QFrame, QGridLayout, QLabel, QSpinBox, QWidget
 from serial.tools.list_ports_common import ListPortInfo
 
 from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
 from src.gui.widgets.help_widget import HelpWidget
+
+# Selected ports, baud rates and available ports, compared to emit only real changes
+_Configuration = tuple[tuple[str | None, ...], tuple[int, ...], tuple[str, ...]]
 
 # --------------------------------------------------------------------------------------------------
 # Device row
@@ -57,26 +53,17 @@ class DeviceSerialPortSelector(HelpWidget):
         # Serial-port and per-row selection state
         self._available_serial_ports = serial_port_monitor.serial_ports
         self._rows: list[_DeviceRow] = []
-        self._last_emitted_configuration: tuple[
-            tuple[str | None, ...],
-            tuple[int, ...],
-            tuple[str, ...],
-        ] | None = None
+        self._last_emitted_configuration: _Configuration | None = None
         # Label-and-control grid
         self._grid_layout = QGridLayout(self.content_widget)
         self._grid_layout.setContentsMargins(8, 8, 8, 8)
         self._grid_layout.setHorizontalSpacing(6)
         self._grid_layout.setVerticalSpacing(8)
         self._grid_layout.setColumnStretch(2, 1)
-        self._grid_layout.addWidget(
-            QLabel("Number of devices", self.content_widget),
-            0,
-            0,
-        )
+        self._grid_layout.addWidget(QLabel("Number of devices", self.content_widget), 0, 0)
         self._grid_layout.addWidget(QLabel(":", self.content_widget), 0, 1)
         self._device_count_selector = QSpinBox(self.content_widget)
         self._device_count_selector.setRange(self.MIN_DEVICE_COUNT, self.MAX_DEVICE_COUNT)
-        self._device_count_selector.setValue(self.MIN_DEVICE_COUNT)
         self._device_count_selector.valueChanged.connect(self._set_device_count)
         self._grid_layout.addWidget(self._device_count_selector, 0, 2, 1, 2)
         # Separator line between the device count and the device table
@@ -86,7 +73,7 @@ class DeviceSerialPortSelector(HelpWidget):
         self._grid_layout.addWidget(separator, 1, 0, 1, 4)
         self._grid_layout.addWidget(QLabel("Serial port", self.content_widget), 2, 2)
         self._grid_layout.addWidget(QLabel("Baud rate", self.content_widget), 2, 3)
-        self._set_device_count(self._device_count_selector.value())
+        self._set_device_count(self.MIN_DEVICE_COUNT)
 
     def get_selected_device_ports(self) -> list[str | None]:
         """Return the currently selected device ports in row order."""
@@ -121,9 +108,7 @@ class DeviceSerialPortSelector(HelpWidget):
         baud_rate_selector = QComboBox(self.content_widget)
         for baud_rate in self.BAUD_RATES:
             baud_rate_selector.addItem(f"{baud_rate:,}", baud_rate)
-        baud_rate_selector.setCurrentIndex(
-            baud_rate_selector.findData(self.DEFAULT_BAUD_RATE)
-        )
+        baud_rate_selector.setCurrentIndex(baud_rate_selector.findData(self.DEFAULT_BAUD_RATE))
         row = _DeviceRow(label, separator, selector, baud_rate_selector)
         selector.currentIndexChanged.connect(lambda: self._handle_device_selection_changed(row))
         baud_rate_selector.currentIndexChanged.connect(self._emit_configuration_changed)
@@ -160,17 +145,15 @@ class DeviceSerialPortSelector(HelpWidget):
         selected_device_ports: list[str | None] = []
         claimed_device_ports: set[str] = set()
         for row in self._rows:
-            remembered_device_port = (
-                row.remembered_port.device if row.remembered_port is not None else None
-            )
+            port = row.remembered_port
             if (
-                remembered_device_port is not None
-                and remembered_device_port in available_ports
-                and remembered_device_port not in claimed_device_ports
+                port is not None
+                and port.device in available_ports
+                and port.device not in claimed_device_ports
             ):
-                selected_device_ports.append(remembered_device_port)
-                claimed_device_ports.add(remembered_device_port)
-                row.remembered_port = available_ports[remembered_device_port]
+                row.remembered_port = available_ports[port.device]
+                claimed_device_ports.add(port.device)
+                selected_device_ports.append(port.device)
             else:
                 selected_device_ports.append(None)
         # Rebuild each dropdown with its signals blocked so automatic selections are not user input.
@@ -184,10 +167,7 @@ class DeviceSerialPortSelector(HelpWidget):
                 for port in self._available_serial_ports:
                     if port.device in reserved_device_ports:
                         continue
-                    selector.addItem(
-                        format_serial_port(port),
-                        port.device,
-                    )
+                    selector.addItem(format_serial_port(port), port.device)
                 if selected_device_port is not None:
                     selector.setCurrentIndex(selector.findData(selected_device_port))
                 elif row.remembered_port is not None:
