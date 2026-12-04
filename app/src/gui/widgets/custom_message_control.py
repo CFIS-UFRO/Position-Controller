@@ -50,19 +50,19 @@ class CustomMessageControl(HelpGroupBox):
         """Update message availability after a serial connection changes."""
         self._update_send_button()
 
+    def _can_send(self) -> bool:
+        return bool(
+            self._message_input.text().strip()
+            and self._serial_port_monitor.connected_device_ports
+        )
+
     @Slot()
     def _send_message(self) -> None:
-        message = self._message_input.text()
-        if not message.strip() or not self._serial_port_monitor.connected_device_ports:
+        if not self._can_send():
             return
-        successful_device_ports = self._serial_port_monitor.broadcast_write(
-            f"{message}\n".encode("utf-8")
-        )
-        if successful_device_ports:
+        if self._serial_port_monitor.broadcast_write(f"{self._message_input.text()}\n".encode()):
             self._message_input.clear()
 
     @Slot()
     def _update_send_button(self) -> None:
-        has_message = bool(self._message_input.text().strip())
-        has_connection = bool(self._serial_port_monitor.connected_device_ports)
-        self._send_button.setEnabled(has_message and has_connection)
+        self._send_button.setEnabled(self._can_send())
