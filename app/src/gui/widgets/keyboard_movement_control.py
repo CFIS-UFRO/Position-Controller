@@ -1,9 +1,8 @@
 """Keyboard controls for broadcasting relative G-code movements."""
 
-from PySide6.QtCore import QEvent, QObject, Qt, Slot
-from PySide6.QtGui import QKeyEvent
+from PySide6.QtCore import Qt, Slot
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QApplication,
     QCheckBox,
     QDoubleSpinBox,
     QGridLayout,
@@ -28,7 +27,7 @@ class KeyboardMovementControl(HelpGroupBox):
     MINIMUM_SPEED_MM_S = 0.1
     MAXIMUM_SPEED_MM_S = 1_000.0
     DEFAULT_SPEED_MM_S = 50.0
-    _KEY_DIRECTIONS: dict[int, tuple[float, float, float]] = {
+    _KEY_DIRECTIONS: dict[Qt.Key, tuple[float, float, float]] = {
         Qt.Key.Key_Q: (-1.0, 0.0, 0.0),
         Qt.Key.Key_W: (1.0, 0.0, 0.0),
         Qt.Key.Key_A: (0.0, -1.0, 0.0),
@@ -60,30 +59,26 @@ class KeyboardMovementControl(HelpGroupBox):
         self._activation_checkbox.toggled.connect(self.refresh_serial_connection_state)
         layout.addWidget(self._activation_checkbox, 0, 2)
         # Distance per key press, one row per axis
-        self._distance_selectors = tuple(
-            self._create_spin_box(
+        self._movement_controls: list[QWidget] = []
+        distance_selectors: list[QDoubleSpinBox] = []
+        for row_index, mapping in enumerate(
+            ("Q = −X    W = +X", "A = −Y    S = +Y", "Z = −Z    X = +Z"),
+            start=1,
+        ):
+            mapping_label = QLabel(mapping, self.content_group_box)
+            mapping_label.setStyleSheet("font-weight: 600;")
+            selector = self._create_spin_box(
                 self.MINIMUM_DISTANCE_MM,
                 self.MAXIMUM_DISTANCE_MM,
                 self.DEFAULT_DISTANCE_MM,
                 " mm",
             )
-            for _ in range(3)
-        )
-        self._movement_controls: list[QWidget] = []
-        for row_index, (mapping, selector) in enumerate(
-            zip(
-                ("Q = −X    W = +X", "A = −Y    S = +Y", "Z = −Z    X = +Z"),
-                self._distance_selectors,
-                strict=True,
-            ),
-            start=1,
-        ):
-            mapping_label = QLabel(mapping, self.content_group_box)
-            mapping_label.setStyleSheet("font-weight: 600;")
             layout.addWidget(mapping_label, row_index, 0)
             layout.addWidget(QLabel(":", self.content_group_box), row_index, 1)
             layout.addWidget(selector, row_index, 2)
             self._movement_controls.extend((mapping_label, selector))
+            distance_selectors.append(selector)
+        self._distance_selectors = tuple(distance_selectors)
         # Movement speed
         speed_label = QLabel("Speed", self.content_group_box)
         layout.addWidget(speed_label, 4, 0)
@@ -96,25 +91,16 @@ class KeyboardMovementControl(HelpGroupBox):
         )
         layout.addWidget(self._speed_selector, 4, 2)
         self._movement_controls.extend((speed_label, self._speed_selector))
+        # Movement keys: window shortcuts fire only while this window is active, text inputs keep
+        # the letters typed into them, and a held key moves only once
+        self._movement_shortcuts: list[QShortcut] = []
+        for key, direction in self._KEY_DIRECTIONS.items():
+            shortcut = QShortcut(QKeySequence(key), self)
+            shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
+            shortcut.setAutoRepeat(False)
+            shortcut.activated.connect(lambda direction=direction: self._move(direction))
+            self._movement_shortcuts.append(shortcut)
         self.refresh_serial_connection_state()
-        # Receive key presses from every widget of the application
-        QApplication.instance().installEventFilter(self)
-
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        """Handle unmodified movement keys while keyboard control is armed."""
-        if event.type() != QEvent.Type.KeyPress or not isinstance(event, QKeyEvent):
-            return super().eventFilter(watched, event)
-        direction = self._KEY_DIRECTIONS.get(event.key())
-        if (
-            direction is None
-            or event.modifiers() != Qt.KeyboardModifier.NoModifier
-            or not self._is_armed()
-        ):
-            return super().eventFilter(watched, event)
-        # Consume the key, but move only once per physical press
-        if not event.isAutoRepeat():
-            self._move(direction)
-        return True
 
     @Slot()
     def refresh_serial_connection_state(self) -> None:
@@ -123,9 +109,11 @@ class KeyboardMovementControl(HelpGroupBox):
         if not has_connection:
             self._activation_checkbox.setChecked(False)
         self._activation_checkbox.setEnabled(has_connection)
-        is_armed = self._is_armed()
+        is_armed = has_connection and self._activation_checkbox.isChecked()
         for control in self._movement_controls:
             control.setEnabled(is_armed)
+        for shortcut in self._movement_shortcuts:
+            shortcut.setEnabled(is_armed)
 
     def _create_spin_box(
         self,
@@ -141,11 +129,6 @@ class KeyboardMovementControl(HelpGroupBox):
         spin_box.setSuffix(suffix)
         spin_box.setValue(value)
         return spin_box
-
-    def _is_armed(self) -> bool:
-        return self._activation_checkbox.isChecked() and bool(
-            self._serial_port_monitor.connected_device_ports
-        )
 
     def _move(self, direction: tuple[float, float, float]) -> None:
         x, y, z = (
