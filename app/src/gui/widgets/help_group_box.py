@@ -33,10 +33,6 @@ class HelpGroupBox(QWidget):
         )
         header_layout.addStretch(1)
         layout.addLayout(header_layout)
-        self._content_group_box = QGroupBox(self)
-        layout.addWidget(self._content_group_box)
-
-    @property
-    def content_group_box(self) -> QGroupBox:
-        """Return the untitled group box that owns the section content."""
-        return self._content_group_box
+        # Untitled group box that owns the section content
+        self.content_group_box = QGroupBox(self)
+        layout.addWidget(self.content_group_box)
