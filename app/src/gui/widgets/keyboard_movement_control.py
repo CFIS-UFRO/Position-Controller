@@ -1,6 +1,6 @@
 """Keyboard controls for broadcasting relative G-code movements."""
 
-from PySide6.QtCore import Qt, Slot
+from PySide6.QtCore import Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -16,7 +16,51 @@ from PySide6.QtWidgets import (
 
 from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.serial_port_monitor import SerialPortMonitor
+from src.gui.widgets.badge_widget import BadgeColor
 from src.gui.widgets.help_group_box import HelpGroupBox
+
+# --------------------------------------------------------------------------------------------------
+# Key cap
+# --------------------------------------------------------------------------------------------------
+class _KeyCap(QLabel):
+    """Keycap for a movement key that emits pressed and lights up green briefly on each press.
+
+    The key is a window shortcut owned by the keycap, so it follows the keycap's enabled state:
+    it fires only while the keycap and its ancestors are enabled and this window is active, text
+    inputs keep the letters typed into them, and a held key fires only once.
+    """
+
+    pressed = Signal()
+
+    WIDTH = 26
+    FLASH_DURATION_MS = 100
+    _BASE_STYLE = "border-radius: 4px; padding: 1px 0; font-weight: 600;"
+    _STYLE = f"{_BASE_STYLE} border: 1px solid palette(mid);"
+    _PRESSED_STYLE = (
+        f"{_BASE_STYLE} border: 1px solid {BadgeColor.GREEN};"
+        f" background-color: {BadgeColor.GREEN}; color: white;"
+    )
+
+    def __init__(self, key: Qt.Key, parent: QWidget | None = None) -> None:
+        super().__init__(QKeySequence(key).toString(), parent)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setFixedWidth(self.WIDTH)
+        self.setStyleSheet(self._STYLE)
+        # Restarted on every press, so quick repeated presses keep the key lit for the full time
+        self._flash_timer = QTimer(self)
+        self._flash_timer.setSingleShot(True)
+        self._flash_timer.setInterval(self.FLASH_DURATION_MS)
+        self._flash_timer.timeout.connect(lambda: self.setStyleSheet(self._STYLE))
+        shortcut = QShortcut(QKeySequence(key), self)
+        shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
+        shortcut.setAutoRepeat(False)
+        shortcut.activated.connect(self._flash)
+        shortcut.activated.connect(self.pressed)
+
+    @Slot()
+    def _flash(self) -> None:
+        self.setStyleSheet(self._PRESSED_STYLE)
+        self._flash_timer.start()
 
 # --------------------------------------------------------------------------------------------------
 # Widget
@@ -31,7 +75,6 @@ class KeyboardMovementControl(HelpGroupBox):
     MAXIMUM_SPEED_MM_S = 1_000.0
     DEFAULT_SPEED_MM_S = 50.0
     AXIS_LABEL_WIDTH = 16
-    KEY_WIDTH = 26
     # Per axis: name, key that moves it in the negative direction, key that moves it positively
     _AXIS_KEYS: tuple[tuple[str, Qt.Key, Qt.Key], ...] = (
         ("X", Qt.Key.Key_Q, Qt.Key.Key_W),
@@ -75,29 +118,25 @@ class KeyboardMovementControl(HelpGroupBox):
         direction_labels = [QLabel(text, self._movement_settings) for text in ("−", "+")]
         for direction_label in direction_labels:
             direction_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            direction_label.setFixedWidth(self.KEY_WIDTH)
+            direction_label.setFixedWidth(_KeyCap.WIDTH)
         step_label = QLabel("Step", self._movement_settings)
         step_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         header_cell = self._create_axis_cell("", direction_labels)
         layout.addWidget(header_cell, 0, 0)
         layout.addWidget(step_label, 0, 2)
-        # One row per axis with its keys and the distance moved per key press. The keys are window
-        # shortcuts owned by the movement settings, so they follow its enabled state: they fire
-        # only while armed and this window is active, text inputs keep the letters typed into
-        # them, and a held key moves only once.
+        # One row per axis with its keys and the distance moved per key press. The keys live in the
+        # movement settings, so they only respond while keyboard control is armed.
         self._distance_selectors: list[QDoubleSpinBox] = []
         for axis_index, (axis_name, negative_key, positive_key) in enumerate(self._AXIS_KEYS):
             row = axis_index + 1
-            key_labels = []
+            key_caps = []
             for key, sign in ((negative_key, -1.0), (positive_key, 1.0)):
-                key_labels.append(self._create_key_label(key))
-                shortcut = QShortcut(QKeySequence(key), self._movement_settings)
-                shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
-                shortcut.setAutoRepeat(False)
-                shortcut.activated.connect(
+                key_cap = _KeyCap(key, self._movement_settings)
+                key_cap.pressed.connect(
                     lambda axis_index=axis_index, sign=sign: self._move(axis_index, sign)
                 )
-            axis_cell = self._create_axis_cell(axis_name, key_labels)
+                key_caps.append(key_cap)
+            axis_cell = self._create_axis_cell(axis_name, key_caps)
             selector = self._create_spin_box(
                 self.MINIMUM_DISTANCE_MM,
                 self.MAXIMUM_DISTANCE_MM,
@@ -145,17 +184,6 @@ class KeyboardMovementControl(HelpGroupBox):
             cell_layout.addWidget(key, alignment=Qt.AlignmentFlag.AlignVCenter)
         cell_layout.addStretch(1)
         return cell
-
-    def _create_key_label(self, key: Qt.Key) -> QLabel:
-        # Draw the key name as a small keycap
-        key_label = QLabel(QKeySequence(key).toString(), self._movement_settings)
-        key_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        key_label.setFixedWidth(self.KEY_WIDTH)
-        key_label.setStyleSheet(
-            "border: 1px solid palette(mid); border-radius: 4px;"
-            " padding: 1px 0; font-weight: 600;"
-        )
-        return key_label
 
     def _create_spin_box(
         self,
