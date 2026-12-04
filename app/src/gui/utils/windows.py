@@ -2,6 +2,7 @@
 
 import sys
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget
 
 # --------------------------------------------------------------------------------------------------
@@ -9,10 +10,8 @@ from PySide6.QtWidgets import QWidget
 # --------------------------------------------------------------------------------------------------
 def bring_to_front(window: QWidget) -> None:
     """Show, restore, raise, and activate a top-level window."""
-    if window.isMinimized():
-        window.showNormal()
-    else:
-        window.show()
+    window.setWindowState(window.windowState() & ~Qt.WindowState.WindowMinimized)
+    window.show()
     window.raise_()
     if sys.platform != "darwin":
         window.activateWindow()
