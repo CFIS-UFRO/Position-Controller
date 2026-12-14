@@ -15,8 +15,9 @@ from PySide6.QtWidgets import (
 
 from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.serial_port_monitor import SerialPortMonitor
-from src.gui.utils.colors import ACCENT_TEXT_COLOR, AccentColor
-from src.gui.widgets.help_widget import HelpWidget
+from src.gui.utils.colors import AccentColor
+from src.gui.utils.spin_boxes import create_distance_spin_box, create_speed_spin_box
+from src.gui.widgets.titled_widget import TitledWidget
 
 # --------------------------------------------------------------------------------------------------
 # Key cap
@@ -36,8 +37,8 @@ class _KeyCap(QLabel):
     _BASE_STYLE = "border-radius: 4px; padding: 1px 0; font-weight: 600;"
     _STYLE = f"{_BASE_STYLE} border: 1px solid palette(mid);"
     _PRESSED_STYLE = (
-        f"{_BASE_STYLE} border: 1px solid {AccentColor.GREEN};"
-        f" background-color: {AccentColor.GREEN}; color: {ACCENT_TEXT_COLOR};"
+        f"{_BASE_STYLE} border: 1px solid {AccentColor.GREEN.name()};"
+        f" background-color: {AccentColor.GREEN.name()}; color: {AccentColor.TEXT.name()};"
     )
 
     def __init__(self, key: Qt.Key, parent: QWidget | None = None) -> None:
@@ -64,15 +65,9 @@ class _KeyCap(QLabel):
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class KeyboardMovementControl(HelpWidget):
+class KeyboardMovementControl(TitledWidget):
     """Send configurable relative movements with keyboard keys."""
 
-    MINIMUM_DISTANCE_MM = 0.001
-    MAXIMUM_DISTANCE_MM = 100_000.0
-    DEFAULT_DISTANCE_MM = 1.0
-    MINIMUM_SPEED_MM_S = 0.1
-    MAXIMUM_SPEED_MM_S = 1_000.0
-    DEFAULT_SPEED_MM_S = 50.0
     AXIS_LABEL_WIDTH = 16
     # Per axis: name, key that moves it in the negative direction, key that moves it positively
     _AXIS_KEYS: tuple[tuple[str, Qt.Key, Qt.Key], ...] = (
@@ -87,7 +82,7 @@ class KeyboardMovementControl(HelpWidget):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("keyboard-movement", parent)
+        super().__init__(parent, manual_id="keyboard-movement")
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
         # Activation checkbox above a separator line and the movement settings
@@ -135,11 +130,8 @@ class KeyboardMovementControl(HelpWidget):
                 )
                 key_caps.append(key_cap)
             axis_cell = self._create_axis_cell(axis_name, key_caps)
-            selector = self._create_spin_box(
-                self.MINIMUM_DISTANCE_MM,
-                self.MAXIMUM_DISTANCE_MM,
-                self.DEFAULT_DISTANCE_MM,
-                " mm",
+            selector = self._return_focus_on_enter(
+                create_distance_spin_box(self._movement_settings)
             )
             layout.addWidget(axis_cell, row, 0)
             layout.addWidget(QLabel(":", self._movement_settings), row, 1)
@@ -149,11 +141,8 @@ class KeyboardMovementControl(HelpWidget):
         speed_row = len(self._AXIS_KEYS) + 1
         layout.addWidget(QLabel("Speed", self._movement_settings), speed_row, 0)
         layout.addWidget(QLabel(":", self._movement_settings), speed_row, 1)
-        self._speed_selector = self._create_spin_box(
-            self.MINIMUM_SPEED_MM_S,
-            self.MAXIMUM_SPEED_MM_S,
-            self.DEFAULT_SPEED_MM_S,
-            " mm/s",
+        self._speed_selector = self._return_focus_on_enter(
+            create_speed_spin_box(self._movement_settings)
         )
         layout.addWidget(self._speed_selector, speed_row, 2)
         self.refresh_serial_connection_state()
@@ -183,19 +172,7 @@ class KeyboardMovementControl(HelpWidget):
         cell_layout.addStretch(1)
         return cell
 
-    def _create_spin_box(
-        self,
-        minimum: float,
-        maximum: float,
-        value: float,
-        suffix: str,
-    ) -> QDoubleSpinBox:
-        spin_box = QDoubleSpinBox(self._movement_settings)
-        spin_box.setRange(minimum, maximum)
-        spin_box.setDecimals(3)
-        spin_box.setSingleStep(1.0)
-        spin_box.setSuffix(suffix)
-        spin_box.setValue(value)
+    def _return_focus_on_enter(self, spin_box: QDoubleSpinBox) -> QDoubleSpinBox:
         # Pressing Enter commits the value and hands the focus back so the movement keys work again
         spin_box.lineEdit().returnPressed.connect(self._movement_settings.setFocus)
         return spin_box

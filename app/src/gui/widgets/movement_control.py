@@ -3,7 +3,6 @@
 from PySide6.QtCore import Slot
 from PySide6.QtWidgets import (
     QComboBox,
-    QDoubleSpinBox,
     QGridLayout,
     QLabel,
     QPushButton,
@@ -12,19 +11,15 @@ from PySide6.QtWidgets import (
 
 from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.serial_port_monitor import SerialPortMonitor
-from src.gui.widgets.help_widget import HelpWidget
+from src.gui.utils.spin_boxes import create_coordinate_spin_box, create_speed_spin_box
+from src.gui.widgets.titled_widget import TitledWidget
 
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class MovementControl(HelpWidget):
+class MovementControl(TitledWidget):
     """Configure and send positioning commands to all open serial ports."""
 
-    MINIMUM_COORDINATE_MM = -100_000.0
-    MAXIMUM_COORDINATE_MM = 100_000.0
-    MINIMUM_SPEED_MM_S = 0.1
-    MAXIMUM_SPEED_MM_S = 1_000.0
-    DEFAULT_SPEED_MM_S = 50.0
     _AXES = ("X", "Y", "Z")
 
     def __init__(
@@ -33,7 +28,7 @@ class MovementControl(HelpWidget):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("movement-control", parent)
+        super().__init__(parent, manual_id="movement-control")
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
         # Movement form with labels in the first column, separators aligned in the second and
@@ -58,20 +53,9 @@ class MovementControl(HelpWidget):
         self._movement_type_selector.addItem("Relative", MovementMode.RELATIVE)
         self._movement_type_selector.addItem("Absolute", MovementMode.ABSOLUTE)
         self._coordinate_selectors = tuple(
-            self._create_spin_box(
-                self.MINIMUM_COORDINATE_MM,
-                self.MAXIMUM_COORDINATE_MM,
-                0.0,
-                " mm",
-            )
-            for _axis in self._AXES
+            create_coordinate_spin_box(self.content_widget) for _axis in self._AXES
         )
-        self._speed_selector = self._create_spin_box(
-            self.MINIMUM_SPEED_MM_S,
-            self.MAXIMUM_SPEED_MM_S,
-            self.DEFAULT_SPEED_MM_S,
-            " mm/s",
-        )
+        self._speed_selector = create_speed_spin_box(self.content_widget)
         form_rows = (
             ("Movement type", self._movement_type_selector),
             *zip(self._AXES, self._coordinate_selectors),
@@ -91,21 +75,6 @@ class MovementControl(HelpWidget):
     def refresh_serial_connection_state(self) -> None:
         """Enable the whole form only while a device is connected."""
         self.content_widget.setEnabled(bool(self._serial_port_monitor.connected_device_ports))
-
-    def _create_spin_box(
-        self,
-        minimum: float,
-        maximum: float,
-        value: float,
-        suffix: str,
-    ) -> QDoubleSpinBox:
-        spin_box = QDoubleSpinBox(self.content_widget)
-        spin_box.setRange(minimum, maximum)
-        spin_box.setDecimals(3)
-        spin_box.setSingleStep(1.0)
-        spin_box.setSuffix(suffix)
-        spin_box.setValue(value)
-        return spin_box
 
     def _go_to_origin(self) -> None:
         self._gcode_controller.go_to_origin(self._speed_selector.value())

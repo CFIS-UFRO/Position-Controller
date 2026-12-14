@@ -1,6 +1,7 @@
 """Serial communication controls and connection-status display."""
 
 from PySide6.QtCore import Qt, Slot
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QFormLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from src.core.logging import logger
@@ -8,12 +9,12 @@ from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
 from src.gui.utils.colors import AccentColor
 from src.gui.widgets.badge_widget import BadgeWidget
 from src.gui.widgets.device_serial_port_selector import DeviceSerialPortSelector
-from src.gui.widgets.help_widget import HelpWidget
+from src.gui.widgets.titled_widget import TitledWidget
 
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class SerialCommunicationControl(HelpWidget):
+class SerialCommunicationControl(TitledWidget):
     """Open selected serial ports and display their communication status."""
 
     def __init__(
@@ -22,7 +23,7 @@ class SerialCommunicationControl(HelpWidget):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("serial-communication", parent)
+        super().__init__(parent, manual_id="serial-communication")
         self._device_selector = device_selector
         self._serial_port_monitor = serial_port_monitor
         self._communication_active = False
@@ -102,7 +103,7 @@ class SerialCommunicationControl(HelpWidget):
             status_badge.setToolTip(tooltip)
             self._status_layout.addRow(QLabel(label_text, self.content_widget), status_badge)
 
-    def _get_device_status(self, device_port: str) -> tuple[str, AccentColor, str]:
+    def _get_device_status(self, device_port: str) -> tuple[str, QColor, str]:
         if not self._communication_active:
             return "Disconnected", AccentColor.GRAY, "Communication has not been started."
         if not self._serial_port_monitor.is_device_available(device_port):

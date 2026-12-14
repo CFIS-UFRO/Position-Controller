@@ -23,7 +23,7 @@ class ReleaseUpdateDetails(QGroupBox):
         status_style = "font-size: 14px; font-weight: 600;"
         if check_result.is_update_available:
             status_label.setText("A new version is available.")
-            status_style += f" color: {AccentColor.GREEN};"
+            status_style += f" color: {AccentColor.GREEN.name()};"
         status_label.setStyleSheet(status_style)
         layout.addWidget(status_label)
         # Installed and latest versions, kept compact on the left

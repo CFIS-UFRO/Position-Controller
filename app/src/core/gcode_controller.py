@@ -22,10 +22,29 @@ class GCodeController:
 
     def __init__(self, serial_port_monitor: SerialPortMonitor) -> None:
         self._serial_port_monitor = serial_port_monitor
+        # X, Y, Z in mm from the origin where the sent commands leave the devices, None if unknown
+        self._last_commanded_position: tuple[float, float, float] | None = None
+
+    @property
+    def last_commanded_position(self) -> tuple[float, float, float] | None:
+        """Return where the devices should be once they finish the commands sent so far.
+
+        It is an absolute X, Y, Z position in millimetres from the origin. The controller works it
+        out from the movements it sent, since it does not assume position feedback from the
+        devices: a device that is still moving, or that skipped steps, can be elsewhere.
+
+        It is None when unknown: at startup, and after ``forget_last_commanded_position``.
+        """
+        return self._last_commanded_position
+
+    def forget_last_commanded_position(self) -> None:
+        """Mark the position as unknown, for example after a command sent from elsewhere."""
+        self._last_commanded_position = None
 
     def set_current_position_as_origin(self) -> None:
         """Set the current X, Y, and Z coordinates to zero on every open port."""
         self._send("G92 X0 Y0 Z0")  # Redefine the current position without moving
+        self._last_commanded_position = (0.0, 0.0, 0.0)
 
     def go_to_home_and_set_as_origin(self) -> None:
         """Home every axis on every open port, which also makes the home the origin.
@@ -33,6 +52,7 @@ class GCodeController:
         Homing clears any origin previously set with ``G92``.
         """
         self._send("G28")  # Move every axis to its endstop
+        self._last_commanded_position = (0.0, 0.0, 0.0)
 
     def go_to_origin(self, speed_mm_s: float) -> None:
         """Move every open port to X0 Y0 Z0 in absolute coordinates."""
@@ -56,6 +76,11 @@ class GCodeController:
             mode.value,  # G90 (absolute) or G91 (relative)
             f"G1 X{x_mm:.3f} Y{y_mm:.3f} Z{z_mm:.3f} F{speed_mm_s * 60:.3f}",  # F is in mm/min
         )
+        if mode is MovementMode.ABSOLUTE:
+            self._last_commanded_position = (x_mm, y_mm, z_mm)
+        elif self._last_commanded_position is not None:
+            x0_mm, y0_mm, z0_mm = self._last_commanded_position
+            self._last_commanded_position = (x0_mm + x_mm, y0_mm + y_mm, z0_mm + z_mm)
 
     def _send(self, *commands: str) -> None:
         self._serial_port_monitor.broadcast_write(("\n".join(commands) + "\n").encode("ascii"))

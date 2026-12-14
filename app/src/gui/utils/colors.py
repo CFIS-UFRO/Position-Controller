@@ -1,79 +1,94 @@
-"""Application colors and color-scheme detection."""
+"""Application colors, each ready as a QColor for the active color scheme.
 
-from dataclasses import dataclass
-from enum import StrEnum
+Every color is a class attribute that returns a new QColor, so changing it never affects other
+users. Stylesheets and HTML take ``color.name()``, Matplotlib takes ``color.getRgbF()``.
+"""
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication
 
 # --------------------------------------------------------------------------------------------------
 # Color scheme
 # --------------------------------------------------------------------------------------------------
 def is_dark_mode() -> bool:
-    """Returns whether the application uses a dark color scheme."""
+    """Return whether the application uses a dark color scheme."""
     return QApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
+
+
+class _Color:
+    """A color with an optional dark-scheme variant and an opacity, read as a QColor."""
+
+    def __init__(self, light: str, dark: str | None = None, *, alpha: int = 255) -> None:
+        self._light = light
+        self._dark = dark
+        self._alpha = alpha  # From 0 (transparent) to 255 (opaque)
+
+    def __get__(self, instance: object, owner: type) -> QColor:
+        # The color scheme is checked only for colors that change with it
+        color = QColor(self._dark if self._dark is not None and is_dark_mode() else self._light)
+        color.setAlpha(self._alpha)
+        return color
 
 # --------------------------------------------------------------------------------------------------
 # Accent colors
 # --------------------------------------------------------------------------------------------------
-class AccentColor(StrEnum):
-    """Status and highlight colors that read on both light and dark themes."""
+class AccentColor:
+    """Status and highlight colors that read on both light and dark color schemes, and the
+    colors drawn on top of them."""
 
-    GRAY = "#6f7378"
-    GREEN = "#1f8f4d"
-    RED = "#b43a35"
-
-
-# Text drawn on an accent-colored background
-ACCENT_TEXT_COLOR = "#ffffff"
+    BLUE = _Color("#2563c9")
+    GRAY = _Color("#6f7378")
+    GREEN = _Color("#1f8f4d")
+    RED = _Color("#b43a35")
+    # On an accent-colored background
+    TEXT = _Color("#ffffff")
+    FAINT_TEXT = _Color("#ffffff", alpha=150)
+    DIVIDER = _Color("#ffffff", alpha=110)
 
 # --------------------------------------------------------------------------------------------------
-# Terminal colors
+# Text colors
 # --------------------------------------------------------------------------------------------------
-class TerminalColor(StrEnum):
-    """Colors of the always-dark serial terminal."""
+class TextColor:
+    """Text colors on the window background."""
 
-    BACKGROUND = "#141414"
-    SELECTION_BACKGROUND = "#006600"
-    SELECTION_TEXT = "#ffffff"
-    EVENT = "#40c4ff"
-    FAILED = "#ff5252"
-    TX = "#b388ff"
-    RX = "#00e676"
+    FAINT = _Color("#6c6c6c", "#9a9a9a")  # Secondary text, between the text and the background
 
 # --------------------------------------------------------------------------------------------------
 # Document colors
 # --------------------------------------------------------------------------------------------------
-@dataclass(frozen=True)
-class DocumentColors:
+class DocumentColor:
     """Colors of the HTML documents shown in release notes and help manuals."""
 
-    background: str
-    text: str
-    heading: str
-    link: str
-    code_background: str
-    code_text: str
+    BACKGROUND = _Color("#e6e8eb", "#242629")
+    TEXT = _Color("#222222", "#f1f3f5")
+    HEADING = _Color("#111111", "#ffffff")
+    LINK = _Color("#1f5fbf", "#8ab4f8")
+    CODE_BACKGROUND = _Color("#d8dde3", "#34373b")
+    CODE_TEXT = _Color("#222222", "#f1f3f5")
 
+# --------------------------------------------------------------------------------------------------
+# Plot colors
+# --------------------------------------------------------------------------------------------------
+class PlotColor:
+    """Colors of the sweep's 3D view."""
 
-DARK_DOCUMENT_COLORS = DocumentColors(
-    background="#242629",
-    text="#f1f3f5",
-    heading="#ffffff",
-    link="#8ab4f8",
-    code_background="#34373b",
-    code_text="#f1f3f5",
-)
-LIGHT_DOCUMENT_COLORS = DocumentColors(
-    background="#e6e8eb",
-    text="#222222",
-    heading="#111111",
-    link="#1f5fbf",
-    code_background="#d8dde3",
-    code_text="#222222",
-)
+    BACKGROUND = _Color("#e6e8eb", "#242629")
+    TEXT = _Color("#3a3d40", "#d0d3d6")
+    GRID = _Color("#c2c6cb", "#4a4e53")
+    PENDING_POINT = _Color("#2563c9", "#669eff")
+    VISITED_POINT = _Color("#1a1a1a", "#d9d9d9", alpha=64)
 
+# --------------------------------------------------------------------------------------------------
+# Terminal colors
+# --------------------------------------------------------------------------------------------------
+class TerminalColor:
+    """Colors of the always-dark serial terminal."""
 
-def get_document_colors() -> DocumentColors:
-    """Return the document colors for the active color scheme."""
-    return DARK_DOCUMENT_COLORS if is_dark_mode() else LIGHT_DOCUMENT_COLORS
+    BACKGROUND = _Color("#141414")
+    SELECTION_BACKGROUND = _Color("#006600")
+    SELECTION_TEXT = _Color("#ffffff")
+    EVENT = _Color("#40c4ff")
+    FAILED = _Color("#ff5252")
+    TX = _Color("#b388ff")
+    RX = _Color("#00e676")
