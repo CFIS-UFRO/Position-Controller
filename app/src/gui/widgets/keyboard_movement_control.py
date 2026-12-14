@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.serial_port_monitor import SerialPortMonitor
 from src.gui.utils.colors import ACCENT_TEXT_COLOR, AccentColor
-from src.gui.utils.spin_boxes import create_speed_spin_box, create_spin_box
+from src.gui.utils.spin_boxes import create_distance_spin_box, create_speed_spin_box
 from src.gui.widgets.help_widget import HelpWidget
 
 # --------------------------------------------------------------------------------------------------
@@ -68,9 +68,6 @@ class _KeyCap(QLabel):
 class KeyboardMovementControl(HelpWidget):
     """Send configurable relative movements with keyboard keys."""
 
-    MINIMUM_DISTANCE_MM = 0.001
-    MAXIMUM_DISTANCE_MM = 100_000.0
-    DEFAULT_DISTANCE_MM = 1.0
     AXIS_LABEL_WIDTH = 16
     # Per axis: name, key that moves it in the negative direction, key that moves it positively
     _AXIS_KEYS: tuple[tuple[str, Qt.Key, Qt.Key], ...] = (
@@ -134,13 +131,7 @@ class KeyboardMovementControl(HelpWidget):
                 key_caps.append(key_cap)
             axis_cell = self._create_axis_cell(axis_name, key_caps)
             selector = self._return_focus_on_enter(
-                create_spin_box(
-                    self._movement_settings,
-                    self.MINIMUM_DISTANCE_MM,
-                    self.MAXIMUM_DISTANCE_MM,
-                    self.DEFAULT_DISTANCE_MM,
-                    " mm",
-                )
+                create_distance_spin_box(self._movement_settings)
             )
             layout.addWidget(axis_cell, row, 0)
             layout.addWidget(QLabel(":", self._movement_settings), row, 1)
