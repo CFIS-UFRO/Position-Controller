@@ -1,0 +1,110 @@
+"""Sweep grids: point generation in serpentine order and time-based step planning."""
+
+import math
+from dataclasses import dataclass
+
+type Point = tuple[float, float, float]
+
+# Highest number of points a sweep may have
+MAX_SWEEP_POINTS = 100_000
+
+# --------------------------------------------------------------------------------------------------
+# Grid
+# --------------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class SweepGrid:
+    """Box between two corners with a number of evenly spaced points per axis.
+
+    An axis with one point stays fixed at its start coordinate, so the same grid describes a single
+    point, a line, a plane or a box.
+    """
+
+    start: Point
+    end: Point
+    counts: tuple[int, int, int]
+
+    def validate(self) -> None:
+        """Raise ``ValueError`` when the grid cannot be swept."""
+        if not all(math.isfinite(value) for value in (*self.start, *self.end)):
+            raise ValueError("Sweep coordinates must be finite numbers.")
+        if any(count < 1 for count in self.counts):
+            raise ValueError("Every axis needs at least one point.")
+        point_count = math.prod(self.counts)
+        if point_count > MAX_SWEEP_POINTS:
+            raise ValueError(
+                f"{point_count:,} points. A sweep can have at most {MAX_SWEEP_POINTS:,}."
+            )
+
+
+def _axis_values(start: float, end: float, count: int) -> list[float]:
+    # One point stays at the start; max() only avoids dividing by zero in that case
+    return [start + (end - start) * index / max(count - 1, 1) for index in range(count)]
+
+
+def generate_points(grid: SweepGrid) -> list[Point]:
+    """Return the grid points in serpentine order.
+
+    X changes fastest, then Y, then Z. X reverses on every row and Y on every plane, so each point
+    is next to the previous one and the sweep never jumps back across the box.
+    """
+    grid.validate()
+    x_values, y_values, z_values = (
+        _axis_values(start, end, count)
+        for start, end, count in zip(grid.start, grid.end, grid.counts)
+    )
+    points: list[Point] = []
+    for z in z_values:
+        for y in y_values:
+            points.extend((x, y, z) for x in x_values)
+            x_values.reverse()
+        y_values.reverse()
+    return points
+
+# --------------------------------------------------------------------------------------------------
+# Steps
+# --------------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class SweepStep:
+    """Move to a point, then wait for the estimated travel time plus the extra wait."""
+
+    target: Point
+    travel_s: float
+    extra_wait_s: float
+    travel_from_origin: bool  # Start position unknown, so travel is counted from 0
+
+    @property
+    def wait_s(self) -> float:
+        """Return the whole time spent on this step."""
+        return self.travel_s + self.extra_wait_s
+
+
+def plan_sweep(
+    points: list[Point],
+    speed_mm_s: float,
+    extra_wait_s: float,
+    start_position: Point | None,
+) -> list[SweepStep]:
+    """Return one step per point, with travel estimated as straight-line distance over speed.
+
+    ``start_position`` is where the device is before the first move. When it is unknown, the first
+    travel time is estimated from the origin.
+    """
+    if not (math.isfinite(speed_mm_s) and speed_mm_s > 0):
+        raise ValueError("Sweep speed must be a positive number.")
+    if not (math.isfinite(extra_wait_s) and extra_wait_s >= 0):
+        raise ValueError("Extra wait must be zero or a positive number.")
+    previous_points = [start_position or (0.0, 0.0, 0.0), *points[:-1]]
+    return [
+        SweepStep(
+            target=point,
+            travel_s=math.dist(previous, point) / speed_mm_s,
+            extra_wait_s=extra_wait_s,
+            travel_from_origin=index == 0 and start_position is None,
+        )
+        for index, (previous, point) in enumerate(zip(previous_points, points))
+    ]
+
+
+def total_duration_s(steps: list[SweepStep]) -> float:
+    """Return the estimated time of the whole sweep."""
+    return sum(step.wait_s for step in steps)

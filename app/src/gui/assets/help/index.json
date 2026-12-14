@@ -25,6 +25,11 @@
     "file": "pages/keyboard-movement.html"
   },
   {
+    "id": "sweep",
+    "title": "Sweep",
+    "file": "pages/sweep.html"
+  },
+  {
     "id": "custom-message",
     "title": "Custom Messages",
     "file": "pages/custom-message.html"

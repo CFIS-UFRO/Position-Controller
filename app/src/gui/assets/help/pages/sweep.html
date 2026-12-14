@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sweep</title>
+</head>
+<body>
+  <h1>Sweep</h1>
+  <p>Visit a grid of points one by one and wait at each point. Open the <strong>Sweep</strong> tab. Play is available only while a device is connected.</p>
+  <h2>Define the Points</h2>
+  <ul>
+    <li><strong>Start</strong> and <strong>End</strong> are the two opposite corners of the box, in millimetres from the origin.</li>
+    <li><strong>Points</strong> is how many evenly spaced points each axis has, ends included.</li>
+    <li>An axis with 1 point stays at its Start value. Use 1 point on two axes for a line, on one axis for a plane, and on none for a box.</li>
+  </ul>
+  <p>The sweep moves along X first, then Y, then Z. It reverses direction on every row, so it never jumps back across the box.</p>
+  <h2>Waits</h2>
+  <p>The app does not know when a device arrives. At each point it waits:</p>
+  <ul>
+    <li><strong>Travel:</strong> the straight-line distance from the previous point divided by the speed. Acceleration is not included.</li>
+    <li><strong>Extra wait:</strong> the time you enter. Make it long enough to cover acceleration and to measure at the point.</li>
+  </ul>
+  <p>The first travel is counted from the last position the app sent. If that is unknown, for example after a custom message, it is counted from the origin and the step's tooltip says so. Check that the first wait is long enough.</p>
+  <h2>Summary</h2>
+  <p>The Summary box shows the size of the box on each axis, the number of points, and the estimated total time, split into moving and waiting. An axis with 1 point has size 0.</p>
+  <h2>View and Steps</h2>
+  <p>The 3D view shows pending points in blue, visited points faded, and the current point in green. Drag to rotate and scroll to zoom.</p>
+  <p>The step list shows every point in order with its position and its whole time: travel plus extra wait. Pending steps are blue, the current one is green and visited ones are gray. Hover a step to see its times.</p>
+  <h2>Run Controls</h2>
+  <ul>
+    <li><strong>Play</strong> starts from the first point with absolute <code>G90</code> and <code>G1</code> movements.</li>
+    <li><strong>Pause</strong> holds back the next move. <strong>Resume</strong> waits the rest of the current wait and continues.</li>
+    <li><strong>Stop</strong> sends no more moves.</li>
+  </ul>
+  <p>The bar below the step list shows how many points the sweep has reached, the time left, and whether it is paused, stopped or finished.</p>
+  <p>Pause and Stop do not halt a move already sent: the device finishes it. To halt motion, use the controller's emergency stop.</p>
+  <p>While a sweep runs, the Manual tab and its movement keys are locked. Stopping serial communication stops the sweep.</p>
+</body>
+</html>
