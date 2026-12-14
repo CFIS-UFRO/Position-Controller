@@ -60,7 +60,12 @@ from src.gui.utils.spin_boxes import (
     create_spin_box,
 )
 from src.gui.utils.sweep_runner import SweepRunner, SweepState
-from src.gui.widgets.badge_widget import ProgressBadgeWidget
+from src.gui.widgets.badge_widget import (
+    BADGE_HEIGHT,
+    BADGE_PADDING,
+    ProgressBadgeWidget,
+    create_badge_font,
+)
 from src.gui.widgets.sweep_view import SweepView
 from src.gui.widgets.titled_widget import TitledWidget
 
@@ -144,8 +149,6 @@ class _SweepStepDelegate(QStyledItemDelegate):
     """Draw each step as its number and a badge with its position and its whole time, colored
     like its point in the 3D view. The badge fills the row so the times line up."""
 
-    BADGE_HEIGHT = 24
-    BADGE_PADDING = 12
     SPACING = 8
     ROW_PADDING = 3
     DIVIDER_GAP = 10  # Between the divider and the texts on each side
@@ -156,16 +159,14 @@ class _SweepStepDelegate(QStyledItemDelegate):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._badge_font = QFont()
-        self._badge_font.setPixelSize(12)
-        self._badge_font.setWeight(QFont.Weight.DemiBold)
+        self._badge_font = create_badge_font()
 
     def sizeHint(
         self,
         option: QStyleOptionViewItem,
         index: QModelIndex | QPersistentModelIndex,
     ) -> QSize:
-        return QSize(0, self.BADGE_HEIGHT + 2 * self.ROW_PADDING)
+        return QSize(0, BADGE_HEIGHT + 2 * self.ROW_PADDING)
 
     def paint(
         self,
@@ -206,12 +207,12 @@ class _SweepStepDelegate(QStyledItemDelegate):
         )
         # One badge filling the row: the position on the left, a divider, the time on the right
         badge = rect.adjusted(number_width + self.SPACING, 0, 0, 0)
-        radius = self.BADGE_HEIGHT / 2
+        radius = BADGE_HEIGHT / 2
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(color))
         painter.drawRoundedRect(badge, radius, radius)
         painter.setFont(self._badge_font)
-        content = badge.adjusted(self.BADGE_PADDING, 0, -self.BADGE_PADDING, 0)
+        content = badge.adjusted(BADGE_PADDING, 0, -BADGE_PADDING, 0)
         time_text = format_step_time(step.wait_s)
         # Fractional advance rounded up, so the time is never clipped
         time_width = math.ceil(QFontMetricsF(self._badge_font).horizontalAdvance(time_text))
