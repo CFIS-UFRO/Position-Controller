@@ -41,7 +41,7 @@ class DeviceControlsPanel(QWidget):
             gcode_controller,
             serial_port_monitor,
         )
-        self._custom_message_control = CustomMessageControl(serial_port_monitor)
+        self._custom_message_control = CustomMessageControl(gcode_controller, serial_port_monitor)
         # Layout
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

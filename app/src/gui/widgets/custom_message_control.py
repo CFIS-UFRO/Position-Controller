@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.core.gcode_controller import GCodeController
 from src.core.serial_port_monitor import SerialPortMonitor
 from src.gui.widgets.help_widget import HelpWidget
 
@@ -19,10 +20,12 @@ class CustomMessageControl(HelpWidget):
 
     def __init__(
         self,
+        gcode_controller: GCodeController,
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__("custom-message", parent)
+        self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
         # Message input and send action
         layout = QVBoxLayout(self.content_widget)
@@ -54,6 +57,8 @@ class CustomMessageControl(HelpWidget):
         if not self._can_send():
             return
         if self._serial_port_monitor.broadcast_write(f"{self._message_input.text()}\n".encode()):
+            # The message may move the devices, so the commanded position is no longer known
+            self._gcode_controller.forget_last_commanded_position()
             self._message_input.clear()
 
     @Slot()
