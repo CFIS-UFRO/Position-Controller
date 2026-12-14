@@ -75,7 +75,7 @@ class PlotColor:
 
     TEXT = _Color("#3a3d40", "#d0d3d6")
     GRID = _Color("#c2c6cb", "#4a4e53")
-    PENDING_POINT = _Color("#1f5cd9", "#669eff")
+    PENDING_POINT = _Color("#2563c9", "#669eff")
     VISITED_POINT = _Color("#1a1a1a", "#d9d9d9", alpha=64)
 
 # --------------------------------------------------------------------------------------------------
