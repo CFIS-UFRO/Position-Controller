@@ -9,7 +9,7 @@ from matplotlib.ticker import FixedLocator, MaxNLocator
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from src.core.sweep import Point
-from src.gui.utils.colors import AccentColor, DocumentColor, PlotColor
+from src.gui.utils.colors import AccentColor, PlotColor
 
 # --------------------------------------------------------------------------------------------------
 # Helpers
@@ -46,7 +46,7 @@ class SweepView(QWidget):
         self._visited_color = PlotColor.VISITED_POINT.getRgbF()
         # Like the current step in the step list
         self._current_color = AccentColor.GREEN.getRgbF()
-        background = DocumentColor.BACKGROUND.name()
+        background = PlotColor.BACKGROUND.name()
         foreground = PlotColor.TEXT.name()
         guide = PlotColor.GRID.name()
         style = {

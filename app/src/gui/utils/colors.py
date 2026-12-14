@@ -71,8 +71,9 @@ class DocumentColor:
 # Plot colors
 # --------------------------------------------------------------------------------------------------
 class PlotColor:
-    """Colors of the sweep's 3D view, drawn on the document background."""
+    """Colors of the sweep's 3D view."""
 
+    BACKGROUND = _Color("#e6e8eb", "#242629")
     TEXT = _Color("#3a3d40", "#d0d3d6")
     GRID = _Color("#c2c6cb", "#4a4e53")
     PENDING_POINT = _Color("#2563c9", "#669eff")
