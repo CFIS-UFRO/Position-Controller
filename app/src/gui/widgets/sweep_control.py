@@ -49,7 +49,6 @@ from src.core.sweep import (
     Point,
     SweepGrid,
     SweepStep,
-    generate_points,
     plan_sweep,
     total_duration_s,
 )
@@ -496,7 +495,7 @@ class SweepControl(QWidget):
         )
         try:
             self._steps = plan_sweep(
-                generate_points(grid),
+                grid.points,
                 self._speed_selector.value(),
                 self._extra_wait_selector.value(),
                 self._gcode_controller.last_commanded_position,

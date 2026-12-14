@@ -2,6 +2,7 @@
 
 import math
 from dataclasses import dataclass
+from functools import cached_property
 
 type Point = tuple[float, float, float]
 
@@ -35,30 +36,30 @@ class SweepGrid:
                 f"{point_count:,} points. A sweep can have at most {MAX_SWEEP_POINTS:,}."
             )
 
+    @cached_property
+    def points(self) -> tuple[Point, ...]:
+        """Return the grid points in serpentine order, worked out on first use.
 
-def _axis_values(start: float, end: float, count: int) -> list[float]:
-    # One point stays at the start; max() only avoids dividing by zero in that case
-    return [start + (end - start) * index / max(count - 1, 1) for index in range(count)]
+        X changes fastest, then Y, then Z. X reverses on every row and Y on every plane, so each
+        point is next to the previous one and the sweep never jumps back across the box.
+        """
+        self.validate()
+        x_values, y_values, z_values = (
+            self._axis_values(start, end, count)
+            for start, end, count in zip(self.start, self.end, self.counts)
+        )
+        points: list[Point] = []
+        for z in z_values:
+            for y in y_values:
+                points.extend((x, y, z) for x in x_values)
+                x_values.reverse()
+            y_values.reverse()
+        return tuple(points)
 
-
-def generate_points(grid: SweepGrid) -> list[Point]:
-    """Return the grid points in serpentine order.
-
-    X changes fastest, then Y, then Z. X reverses on every row and Y on every plane, so each point
-    is next to the previous one and the sweep never jumps back across the box.
-    """
-    grid.validate()
-    x_values, y_values, z_values = (
-        _axis_values(start, end, count)
-        for start, end, count in zip(grid.start, grid.end, grid.counts)
-    )
-    points: list[Point] = []
-    for z in z_values:
-        for y in y_values:
-            points.extend((x, y, z) for x in x_values)
-            x_values.reverse()
-        y_values.reverse()
-    return points
+    @staticmethod
+    def _axis_values(start: float, end: float, count: int) -> list[float]:
+        # One point stays at the start; max() only avoids dividing by zero in that case
+        return [start + (end - start) * index / max(count - 1, 1) for index in range(count)]
 
 # --------------------------------------------------------------------------------------------------
 # Steps
@@ -80,7 +81,7 @@ class SweepStep:
 
 
 def plan_sweep(
-    points: list[Point],
+    points: tuple[Point, ...],
     speed_mm_s: float,
     extra_wait_s: float,
     start_position: Point | None,
