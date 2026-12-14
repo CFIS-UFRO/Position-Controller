@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QComboBox, QFrame, QGridLayout, QLabel, QSpinBox, 
 from serial.tools.list_ports_common import ListPortInfo
 
 from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
-from src.gui.widgets.help_widget import HelpWidget
+from src.gui.widgets.titled_widget import TitledWidget
 
 # Selected ports, baud rates and available ports, compared to emit only real changes
 _Configuration = tuple[tuple[str | None, ...], tuple[int, ...], tuple[str, ...]]
@@ -34,7 +34,7 @@ class _DeviceRow:
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class DeviceSerialPortSelector(HelpWidget):
+class DeviceSerialPortSelector(TitledWidget):
     """Select a unique serial port for each configured device."""
 
     configuration_changed = Signal()
@@ -49,7 +49,7 @@ class DeviceSerialPortSelector(HelpWidget):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("device-selection", parent)
+        super().__init__(parent, manual_id="device-selection")
         # Serial-port and per-row selection state
         self._available_serial_ports = serial_port_monitor.serial_ports
         self._rows: list[_DeviceRow] = []

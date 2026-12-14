@@ -8,12 +8,12 @@ from src.core.serial_port_monitor import SerialPortMonitor, format_serial_port
 from src.gui.utils.colors import AccentColor
 from src.gui.widgets.badge_widget import BadgeWidget
 from src.gui.widgets.device_serial_port_selector import DeviceSerialPortSelector
-from src.gui.widgets.help_widget import HelpWidget
+from src.gui.widgets.titled_widget import TitledWidget
 
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class SerialCommunicationControl(HelpWidget):
+class SerialCommunicationControl(TitledWidget):
     """Open selected serial ports and display their communication status."""
 
     def __init__(
@@ -22,7 +22,7 @@ class SerialCommunicationControl(HelpWidget):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("serial-communication", parent)
+        super().__init__(parent, manual_id="serial-communication")
         self._device_selector = device_selector
         self._serial_port_monitor = serial_port_monitor
         self._communication_active = False

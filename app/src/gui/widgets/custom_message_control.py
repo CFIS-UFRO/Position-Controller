@@ -10,12 +10,12 @@ from PySide6.QtWidgets import (
 
 from src.core.gcode_controller import GCodeController
 from src.core.serial_port_monitor import SerialPortMonitor
-from src.gui.widgets.help_widget import HelpWidget
+from src.gui.widgets.titled_widget import TitledWidget
 
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class CustomMessageControl(HelpWidget):
+class CustomMessageControl(TitledWidget):
     """Broadcast user-entered messages to all open serial ports."""
 
     def __init__(
@@ -24,7 +24,7 @@ class CustomMessageControl(HelpWidget):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("custom-message", parent)
+        super().__init__(parent, manual_id="custom-message")
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
         # Message input and send action

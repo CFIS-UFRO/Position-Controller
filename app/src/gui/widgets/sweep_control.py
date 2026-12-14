@@ -61,8 +61,8 @@ from src.gui.utils.spin_boxes import (
 )
 from src.gui.utils.sweep_runner import SweepRunner, SweepState
 from src.gui.widgets.badge_widget import ProgressBadgeWidget
-from src.gui.widgets.help_widget import HelpWidget, TitledWidget
 from src.gui.widgets.sweep_view import SweepView
+from src.gui.widgets.titled_widget import TitledWidget
 
 # --------------------------------------------------------------------------------------------------
 # Helpers
@@ -362,14 +362,14 @@ class SweepControl(QWidget):
     # Layout
     def _create_titled_box(self, title: str, content: QWidget) -> QWidget:
         """Frame a widget under a title like the other control titles."""
-        box = TitledWidget(title)
+        box = TitledWidget(title=title)
         layout = QVBoxLayout(box.content_widget)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.addWidget(content)
         return box
 
     def _create_settings(self) -> QWidget:
-        settings = HelpWidget("sweep")
+        settings = TitledWidget(manual_id="sweep")
         self._settings_form = settings.content_widget
         layout = QGridLayout(self._settings_form)
         layout.setContentsMargins(8, 8, 8, 8)
@@ -427,7 +427,7 @@ class SweepControl(QWidget):
         return settings
 
     def _create_summary(self) -> QWidget:
-        summary = TitledWidget("Summary")
+        summary = TitledWidget(title="Summary")
         content = summary.content_widget
         layout = QGridLayout(content)
         layout.setContentsMargins(8, 8, 8, 8)

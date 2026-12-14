@@ -8,12 +8,12 @@ from PySide6.QtWidgets import QPlainTextEdit, QVBoxLayout, QWidget
 
 from src.core.serial_port_monitor import SerialActivity
 from src.gui.utils.colors import TerminalColor
-from src.gui.widgets.help_widget import HelpWidget
+from src.gui.widgets.titled_widget import TitledWidget
 
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class TerminalWidget(HelpWidget):
+class TerminalWidget(TitledWidget):
     """Display timestamped serial-port activity in a bounded terminal view."""
 
     MAXIMUM_LINE_COUNT = 500
@@ -26,7 +26,7 @@ class TerminalWidget(HelpWidget):
     }
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__("terminal", parent, framed=False)
+        super().__init__(parent, manual_id="terminal", framed=False)
         self.setMinimumHeight(self.MINIMUM_HEIGHT)
         # Read-only, unwrapped monospace output that keeps only the newest lines, filling the
         # unframed content right below the header

@@ -1,4 +1,4 @@
-"""Containers with a title header, with or without a contextual help button."""
+"""Container with a title header and, when given a manual, a contextual help button."""
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QVBoxLayout, QWidget
@@ -7,20 +7,25 @@ from src.gui.utils.help import get_help_manual
 from src.gui.widgets.help_button import HelpButton
 
 # --------------------------------------------------------------------------------------------------
-# Widgets
+# Widget
 # --------------------------------------------------------------------------------------------------
 class TitledWidget(QWidget):
     """Display a title, and a help button when given a manual, above a content widget."""
 
     def __init__(
         self,
-        title: str,
         parent: QWidget | None = None,
         *,
-        framed: bool = True,
+        title: str | None = None,
         manual_id: str | None = None,
+        framed: bool = True,
     ) -> None:
         super().__init__(parent)
+        # Without a title, the manual gives it
+        if title is None:
+            if manual_id is None:
+                raise ValueError("A titled widget needs a title or a manual id.")
+            title = get_help_manual(manual_id).title
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
@@ -43,21 +48,3 @@ class TitledWidget(QWidget):
         # Content below the header: an untitled group box when framed, a plain widget otherwise
         self.content_widget = QGroupBox(self) if framed else QWidget(self)
         layout.addWidget(self.content_widget, 1)
-
-
-class HelpWidget(TitledWidget):
-    """Display a manual's title and help button above a content widget, framed or not."""
-
-    def __init__(
-        self,
-        manual_id: str,
-        parent: QWidget | None = None,
-        *,
-        framed: bool = True,
-    ) -> None:
-        super().__init__(
-            get_help_manual(manual_id).title,
-            parent,
-            framed=framed,
-            manual_id=manual_id,
-        )

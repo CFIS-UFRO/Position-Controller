@@ -17,7 +17,7 @@ from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.serial_port_monitor import SerialPortMonitor
 from src.gui.utils.colors import ACCENT_TEXT_COLOR, AccentColor
 from src.gui.utils.spin_boxes import create_distance_spin_box, create_speed_spin_box
-from src.gui.widgets.help_widget import HelpWidget
+from src.gui.widgets.titled_widget import TitledWidget
 
 # --------------------------------------------------------------------------------------------------
 # Key cap
@@ -65,7 +65,7 @@ class _KeyCap(QLabel):
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class KeyboardMovementControl(HelpWidget):
+class KeyboardMovementControl(TitledWidget):
     """Send configurable relative movements with keyboard keys."""
 
     AXIS_LABEL_WIDTH = 16
@@ -82,7 +82,7 @@ class KeyboardMovementControl(HelpWidget):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("keyboard-movement", parent)
+        super().__init__(parent, manual_id="keyboard-movement")
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
         # Activation checkbox above a separator line and the movement settings

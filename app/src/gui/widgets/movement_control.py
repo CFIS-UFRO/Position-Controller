@@ -12,12 +12,12 @@ from PySide6.QtWidgets import (
 from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.serial_port_monitor import SerialPortMonitor
 from src.gui.utils.spin_boxes import create_coordinate_spin_box, create_speed_spin_box
-from src.gui.widgets.help_widget import HelpWidget
+from src.gui.widgets.titled_widget import TitledWidget
 
 # --------------------------------------------------------------------------------------------------
 # Widget
 # --------------------------------------------------------------------------------------------------
-class MovementControl(HelpWidget):
+class MovementControl(TitledWidget):
     """Configure and send positioning commands to all open serial ports."""
 
     _AXES = ("X", "Y", "Z")
@@ -28,7 +28,7 @@ class MovementControl(HelpWidget):
         serial_port_monitor: SerialPortMonitor,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__("movement-control", parent)
+        super().__init__(parent, manual_id="movement-control")
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
         # Movement form with labels in the first column, separators aligned in the second and
