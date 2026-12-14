@@ -22,14 +22,18 @@ class GCodeController:
 
     def __init__(self, serial_port_monitor: SerialPortMonitor) -> None:
         self._serial_port_monitor = serial_port_monitor
+        # X, Y, Z in mm from the origin where the sent commands leave the devices, None if unknown
         self._last_commanded_position: tuple[float, float, float] | None = None
 
     @property
     def last_commanded_position(self) -> tuple[float, float, float] | None:
-        """Return the position the last command sent the devices to, or None when unknown.
+        """Return where the devices should be once they finish the commands sent so far.
 
-        It is what was commanded, not what the devices report: it is unknown at startup and after
-        ``forget_last_commanded_position``.
+        It is an absolute X, Y, Z position in millimetres from the origin. The controller works it
+        out from the movements it sent, since it does not assume position feedback from the
+        devices: a device that is still moving, or that skipped steps, can be elsewhere.
+
+        It is None when unknown: at startup, and after ``forget_last_commanded_position``.
         """
         return self._last_commanded_position
 
