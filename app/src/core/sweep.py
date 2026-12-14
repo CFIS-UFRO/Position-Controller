@@ -65,7 +65,8 @@ def generate_points(grid: SweepGrid) -> list[Point]:
 # --------------------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class SweepStep:
-    """Move to a point, then wait for the estimated travel time plus the extra wait."""
+    """Describe one planned sweep step: its target point and how long the sweep stays on it,
+    the estimated travel time plus the extra wait."""
 
     target: Point
     travel_s: float
