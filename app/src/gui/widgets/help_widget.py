@@ -24,7 +24,8 @@ class TitledWidget(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
-        # Header with the title and help button; as tall as a help button even without one
+        # Header with the title and help button (always as tall as the button, to align different
+        # boxes)
         header_layout = QHBoxLayout()
         header_layout.setContentsMargins(8, 0, 8, 0)
         header_layout.setSpacing(6)
