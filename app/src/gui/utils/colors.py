@@ -19,6 +19,7 @@ def is_dark_mode() -> bool:
 class AccentColor(StrEnum):
     """Status and highlight colors that read on both light and dark themes."""
 
+    BLUE = "#2563c9"
     GRAY = "#6f7378"
     GREEN = "#1f8f4d"
     RED = "#b43a35"
