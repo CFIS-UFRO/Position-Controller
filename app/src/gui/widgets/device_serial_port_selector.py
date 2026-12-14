@@ -105,6 +105,8 @@ class DeviceSerialPortSelector(HelpWidget):
         label = QLabel(f"Device {row_number}", self.content_widget)
         separator = QLabel(":", self.content_widget)
         selector = QComboBox(self.content_widget)
+        # As wide as its longest port name, which widens the column, so no name is cut short
+        selector.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         baud_rate_selector = QComboBox(self.content_widget)
         for baud_rate in self.BAUD_RATES:
             baud_rate_selector.addItem(f"{baud_rate:,}", baud_rate)

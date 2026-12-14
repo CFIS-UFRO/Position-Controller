@@ -1,7 +1,7 @@
 """Communication controls in a fixed column beside tabs for manual movement and sweeps."""
 
 from PySide6.QtCore import Slot
-from PySide6.QtWidgets import QHBoxLayout, QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QTabWidget, QVBoxLayout, QWidget
 from serial.tools.list_ports_common import ListPortInfo
 
 from src.core.gcode_controller import GCodeController
@@ -60,7 +60,7 @@ class DeviceControlsPanel(QWidget):
         )
         self._movement_tabs.addTab(self._create_tab(self._sweep_control), "Sweep")
         self._sweep_control.running_changed.connect(self._lock_manual_movement)
-        # Communication column beside the movement tabs, which take two thirds of the width
+        # Communication column as wide as its widest control; the movement tabs take the rest
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(self.SPACING)
@@ -69,8 +69,9 @@ class DeviceControlsPanel(QWidget):
             self._serial_communication_control,
             self._custom_message_control,
         )
-        layout.addWidget(communication_column, 1)
-        layout.addWidget(self._movement_tabs, 2)
+        communication_column.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
+        layout.addWidget(communication_column)
+        layout.addWidget(self._movement_tabs, 1)
 
     @Slot(list)
     def set_available_serial_ports(self, serial_ports: list[ListPortInfo]) -> None:
