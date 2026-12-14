@@ -40,9 +40,9 @@ class TerminalWidget(TitledWidget):
         # Always-dark terminal with rounded corners, whatever the application theme
         self._output.setStyleSheet(
             "QPlainTextEdit {"
-            f"background-color: {TerminalColor.BACKGROUND};"
-            f"selection-background-color: {TerminalColor.SELECTION_BACKGROUND};"
-            f"selection-color: {TerminalColor.SELECTION_TEXT};"
+            f"background-color: {TerminalColor.BACKGROUND.name()};"
+            f"selection-background-color: {TerminalColor.SELECTION_BACKGROUND.name()};"
+            f"selection-color: {TerminalColor.SELECTION_TEXT.name()};"
             "border: none;"
             "border-radius: 6px;"
             "padding: 4px;"
@@ -58,7 +58,7 @@ class TerminalWidget(TitledWidget):
         # Each line is its own colored paragraph, with its spaces kept as they are
         for line in self._format_activity(activity, device_port, text):
             self._output.appendHtml(
-                f'<span style="color: {color}; white-space: pre;">'
+                f'<span style="color: {color.name()}; white-space: pre;">'
                 f"{html.escape(f'[{timestamp}] {line}')}</span>"
             )
 

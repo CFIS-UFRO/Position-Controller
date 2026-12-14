@@ -1,6 +1,7 @@
 """Serial communication controls and connection-status display."""
 
 from PySide6.QtCore import Qt, Slot
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QFormLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from src.core.logging import logger
@@ -102,7 +103,7 @@ class SerialCommunicationControl(TitledWidget):
             status_badge.setToolTip(tooltip)
             self._status_layout.addRow(QLabel(label_text, self.content_widget), status_badge)
 
-    def _get_device_status(self, device_port: str) -> tuple[str, AccentColor, str]:
+    def _get_device_status(self, device_port: str) -> tuple[str, QColor, str]:
         if not self._communication_active:
             return "Disconnected", AccentColor.GRAY, "Communication has not been started."
         if not self._serial_port_monitor.is_device_available(device_port):

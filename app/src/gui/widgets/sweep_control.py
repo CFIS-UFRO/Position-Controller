@@ -53,14 +53,7 @@ from src.core.sweep import (
     plan_sweep,
     total_duration_s,
 )
-from src.gui.utils.colors import (
-    ACCENT_DIVIDER_ALPHA,
-    ACCENT_TEXT_COLOR,
-    FAINT_ACCENT_TEXT_ALPHA,
-    AccentColor,
-    get_faint_text_color,
-    with_alpha,
-)
+from src.gui.utils.colors import AccentColor, TextColor
 from src.gui.utils.spin_boxes import (
     create_coordinate_spin_box,
     create_speed_spin_box,
@@ -215,7 +208,7 @@ class _SweepStepDelegate(QStyledItemDelegate):
         badge = rect.adjusted(number_width + self.SPACING, 0, 0, 0)
         radius = BADGE_HEIGHT / 2
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(color))
+        painter.setBrush(color)
         painter.drawRoundedRect(badge, radius, radius)
         painter.setFont(self._badge_font)
         content = badge.adjusted(BADGE_PADDING, 0, -BADGE_PADDING, 0)
@@ -223,10 +216,10 @@ class _SweepStepDelegate(QStyledItemDelegate):
         # Fractional advance rounded up, so the time is never clipped
         time_width = math.ceil(QFontMetricsF(self._badge_font).horizontalAdvance(time_text))
         divider_x = content.right() + 1 - time_width - self.DIVIDER_GAP
-        painter.setPen(with_alpha(ACCENT_TEXT_COLOR, ACCENT_DIVIDER_ALPHA))
+        painter.setPen(AccentColor.DIVIDER)
         top, bottom = badge.top() + self.DIVIDER_INSET, badge.bottom() - self.DIVIDER_INSET
         painter.drawLine(divider_x, top, divider_x, bottom)
-        painter.setPen(QColor(ACCENT_TEXT_COLOR))
+        painter.setPen(AccentColor.TEXT)
         alignment = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         painter.drawText(content, alignment, time_text)
         position = QRectF(content)
@@ -243,8 +236,8 @@ class _SweepStepDelegate(QStyledItemDelegate):
         """
         metrics = QFontMetricsF(self._badge_font)
         baseline = area.center().y() + (metrics.ascent() - metrics.descent()) / 2
-        label_color = with_alpha(ACCENT_TEXT_COLOR, FAINT_ACCENT_TEXT_ALPHA)
-        value_color = QColor(ACCENT_TEXT_COLOR)
+        label_color = AccentColor.FAINT_TEXT
+        value_color = AccentColor.TEXT
         right = area.right() - self.LABEL_GAP - metrics.horizontalAdvance("mm")
         ellipsis_room = self.AXIS_GAP + metrics.horizontalAdvance("…")
         x = area.left()
@@ -449,7 +442,7 @@ class SweepControl(QWidget):
         # Why the grid cannot be swept, shown only then
         self._summary_error = QLabel(content)
         self._summary_error.setWordWrap(True)
-        self._summary_error.setStyleSheet(f"color: {AccentColor.RED};")
+        self._summary_error.setStyleSheet(f"color: {AccentColor.RED.name()};")
         layout.addWidget(self._summary_error, layout.rowCount(), 0, 1, 3)
         layout.setRowStretch(layout.rowCount(), 1)
         return summary
@@ -527,7 +520,7 @@ class SweepControl(QWidget):
         Like the step badges, axis names, units and details are fainter than the values, and the
         totals are bold.
         """
-        faint_color = get_faint_text_color(self.palette())
+        faint_color = TextColor.FAINT
 
         def faint(text: str) -> str:
             return f'<span style="color: {faint_color.name()}">{text}</span>'

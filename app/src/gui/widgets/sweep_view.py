@@ -4,22 +4,12 @@ import matplotlib
 import numpy as np
 from matplotlib.backend_bases import MouseEvent
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-from matplotlib.colors import to_rgba
 from matplotlib.figure import Figure
 from matplotlib.ticker import FixedLocator, MaxNLocator
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from src.core.sweep import Point
-from src.gui.utils.colors import AccentColor, get_document_colors, is_dark_mode
-
-# --------------------------------------------------------------------------------------------------
-# Colors (RGBA, 0 to 1)
-# --------------------------------------------------------------------------------------------------
-_PENDING_COLOR_LIGHT = (0.12, 0.36, 0.85, 1.0)
-_PENDING_COLOR_DARK = (0.40, 0.62, 1.0, 1.0)
-_VISITED_COLOR_LIGHT = (0.10, 0.10, 0.10, 0.25)
-_VISITED_COLOR_DARK = (0.85, 0.85, 0.85, 0.25)
-_CURRENT_COLOR = to_rgba(AccentColor.GREEN)  # Like the current step in the step list
+from src.gui.utils.colors import AccentColor, DocumentColor, PlotColor
 
 # --------------------------------------------------------------------------------------------------
 # Helpers
@@ -51,12 +41,14 @@ class SweepView(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setMinimumSize(160, 160)
-        dark = is_dark_mode()
-        self._pending_color = _PENDING_COLOR_DARK if dark else _PENDING_COLOR_LIGHT
-        self._visited_color = _VISITED_COLOR_DARK if dark else _VISITED_COLOR_LIGHT
-        background = get_document_colors().background
-        foreground = "#d0d3d6" if dark else "#3a3d40"
-        guide = "#4a4e53" if dark else "#c2c6cb"
+        # Colors follow the color scheme active when the view is created, as RGBA from 0 to 1
+        self._pending_color = PlotColor.PENDING_POINT.getRgbF()
+        self._visited_color = PlotColor.VISITED_POINT.getRgbF()
+        # Like the current step in the step list
+        self._current_color = AccentColor.GREEN.getRgbF()
+        background = DocumentColor.BACKGROUND.name()
+        foreground = PlotColor.TEXT.name()
+        guide = PlotColor.GRID.name()
         style = {
             "font.size": max(self.font().pointSizeF() - 1, 7),
             "text.color": foreground,
@@ -107,7 +99,7 @@ class SweepView(QWidget):
         colors[visited_count:] = self._pending_color
         sizes = np.full(point_count, _marker_area(point_count))
         if 0 <= current_index < point_count:
-            colors[current_index] = _CURRENT_COLOR
+            colors[current_index] = self._current_color
             sizes[current_index] = max(sizes[current_index] * 4, 60)
         self._points.set_facecolor(colors)
         self._points.set_sizes(sizes)

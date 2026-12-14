@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 
 from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.serial_port_monitor import SerialPortMonitor
-from src.gui.utils.colors import ACCENT_TEXT_COLOR, AccentColor
+from src.gui.utils.colors import AccentColor
 from src.gui.utils.spin_boxes import create_distance_spin_box, create_speed_spin_box
 from src.gui.widgets.titled_widget import TitledWidget
 
@@ -37,8 +37,8 @@ class _KeyCap(QLabel):
     _BASE_STYLE = "border-radius: 4px; padding: 1px 0; font-weight: 600;"
     _STYLE = f"{_BASE_STYLE} border: 1px solid palette(mid);"
     _PRESSED_STYLE = (
-        f"{_BASE_STYLE} border: 1px solid {AccentColor.GREEN};"
-        f" background-color: {AccentColor.GREEN}; color: {ACCENT_TEXT_COLOR};"
+        f"{_BASE_STYLE} border: 1px solid {AccentColor.GREEN.name()};"
+        f" background-color: {AccentColor.GREEN.name()}; color: {AccentColor.TEXT.name()};"
     )
 
     def __init__(self, key: Qt.Key, parent: QWidget | None = None) -> None:

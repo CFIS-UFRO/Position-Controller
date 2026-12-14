@@ -4,7 +4,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPaintEvent
 from PySide6.QtWidgets import QLabel, QProgressBar, QWidget
 
-from src.gui.utils.colors import ACCENT_TEXT_COLOR, AccentColor
+from src.gui.utils.colors import AccentColor
 
 # --------------------------------------------------------------------------------------------------
 # Badge style
@@ -21,20 +21,20 @@ def create_badge_font() -> QFont:
     return font
 
 
-def _paint_badge(widget: QWidget, text: str, color: AccentColor, fill: float = 1.0) -> None:
+def _paint_badge(widget: QWidget, text: str, color: QColor, fill: float = 1.0) -> None:
     """Paint a rounded gray track filled from the left to ``fill`` with a color, and the text
     centered on top."""
     painter = QPainter(widget)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     track = QPainterPath()
     track.addRoundedRect(QRectF(widget.rect()), BADGE_HEIGHT / 2, BADGE_HEIGHT / 2)
-    painter.fillPath(track, QColor(AccentColor.GRAY))
+    painter.fillPath(track, AccentColor.GRAY)
     # Clipped to the track, so even a thin fill keeps the rounded left end
     painter.setClipPath(track)
-    painter.fillRect(QRectF(0, 0, widget.width() * fill, widget.height()), QColor(color))
+    painter.fillRect(QRectF(0, 0, widget.width() * fill, widget.height()), color)
     painter.setClipping(False)
     painter.setFont(widget.font())
-    painter.setPen(QColor(ACCENT_TEXT_COLOR))
+    painter.setPen(AccentColor.TEXT)
     painter.drawText(widget.rect(), Qt.AlignmentFlag.AlignCenter, text)
 
 # --------------------------------------------------------------------------------------------------
@@ -46,7 +46,7 @@ class BadgeWidget(QLabel):
     def __init__(
         self,
         text: str,
-        color: AccentColor,
+        color: QColor,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(text, parent)
@@ -55,7 +55,7 @@ class BadgeWidget(QLabel):
         self.setContentsMargins(BADGE_PADDING, 0, BADGE_PADDING, 0)
         self._color = color
 
-    def set_color(self, color: AccentColor) -> None:
+    def set_color(self, color: QColor) -> None:
         """Set the badge background color."""
         self._color = color
         self.update()
@@ -68,13 +68,13 @@ class ProgressBadgeWidget(QProgressBar):
     """Display a progress bar shaped like a badge: a gray track filled with an accent color and
     the progress text centered on top."""
 
-    def __init__(self, color: AccentColor, parent: QWidget | None = None) -> None:
+    def __init__(self, color: QColor, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setFixedHeight(BADGE_HEIGHT)
         self.setFont(create_badge_font())
         self._color = color
 
-    def set_color(self, color: AccentColor) -> None:
+    def set_color(self, color: QColor) -> None:
         """Set the fill color."""
         self._color = color
         self.update()
