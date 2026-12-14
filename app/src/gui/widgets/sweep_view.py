@@ -6,7 +6,9 @@ from matplotlib.backend_bases import MouseEvent
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from matplotlib.ticker import FixedLocator, MaxNLocator
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtCore import Slot
+from PySide6.QtGui import QResizeEvent
+from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
 
 from src.core.sweep import Point
 from src.gui.utils.colors import AccentColor, PlotColor
@@ -37,6 +39,7 @@ class SweepView(QWidget):
     DEFAULT_ZOOM = 0.7
     ZOOM_STEP = 1.15
     ZOOM_RANGE = (0.4, 4.0)
+    RESET_BUTTON_MARGIN = 6  # Between the reset button and the view's top-right corner
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -72,6 +75,12 @@ class SweepView(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._canvas)
+        # Reset button floating over the view's top-right corner
+        self._reset_button = QPushButton("Reset view", self)
+        self._reset_button.setToolTip("Fit the points and restore the default angle and zoom.")
+        self._reset_button.clicked.connect(self.reset_view)
+        self._reset_button.adjustSize()
+        self._reset_button.raise_()
         # Route through the points in order, then the points
         (self._route,) = self._axes.plot([], [], [], color=self._pending_color, alpha=0.25, lw=0.8)
         self._points = self._axes.scatter([], [], [], depthshade=False, linewidths=0)
@@ -86,6 +95,17 @@ class SweepView(QWidget):
         self._route.set_visible(len(self._positions) <= self.MAXIMUM_ROUTE_POINTS)
         self._fit_axes()
         self.set_progress(-1)
+
+    @Slot()
+    def reset_view(self) -> None:
+        """Fit the points and restore the default angle and zoom."""
+        self._fit_axes()
+        self._canvas.draw_idle()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        margin = self.RESET_BUTTON_MARGIN
+        self._reset_button.move(self.width() - self._reset_button.width() - margin, margin)
 
     def set_progress(self, current_index: int) -> None:
         """Mark the points before ``current_index`` as visited and that one as current, larger.
