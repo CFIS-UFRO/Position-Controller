@@ -10,6 +10,7 @@ from src.gui.widgets.custom_message_control import CustomMessageControl
 from src.gui.widgets.device_serial_port_selector import DeviceSerialPortSelector
 from src.gui.widgets.keyboard_movement_control import KeyboardMovementControl
 from src.gui.widgets.movement_control import MovementControl
+from src.gui.widgets.position_display import PositionDisplay
 from src.gui.widgets.serial_communication_control import SerialCommunicationControl
 from src.gui.widgets.sweep_control import SweepControl
 
@@ -19,8 +20,8 @@ from src.gui.widgets.sweep_control import SweepControl
 class DeviceControlsPanel(QWidget):
     """Arrange the device controls and forward serial-port events to them.
 
-    Device selection, communication and custom messages stay in a fixed column, shared by the
-    movement tabs beside it: manual movement and sweeps.
+    Device selection, communication, custom messages and the position stay in a fixed column,
+    shared by the movement tabs beside it: manual movement and sweeps.
     """
 
     SPACING = 16
@@ -68,6 +69,7 @@ class DeviceControlsPanel(QWidget):
             self._device_serial_port_selector,
             self._serial_communication_control,
             self._custom_message_control,
+            PositionDisplay(gcode_controller),
         )
         communication_column.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
         layout.addWidget(communication_column)

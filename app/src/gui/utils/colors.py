@@ -55,6 +55,16 @@ class TextColor:
     FAINT = _Color("#6c6c6c", "#9a9a9a")  # Secondary text, between the text and the background
 
 # --------------------------------------------------------------------------------------------------
+# Box colors
+# --------------------------------------------------------------------------------------------------
+class BoxColor:
+    """Colors of boxes inside a group box, a light shade over its background. Stylesheets take
+    ``color.name(QColor.NameFormat.HexArgb)`` to keep the opacity."""
+
+    BACKGROUND = _Color("#000000", "#ffffff", alpha=13)
+    BORDER = _Color("#000000", "#ffffff", alpha=26)
+
+# --------------------------------------------------------------------------------------------------
 # Document colors
 # --------------------------------------------------------------------------------------------------
 class DocumentColor:
