@@ -60,6 +60,28 @@
         "[c] Build the release archive with git archive and simplified the updater",
         "[c] Logic optimizations and general improvements across the codebase"
       ]
+    },
+    {
+      "version": "1.2.0",
+      "created_at_utc": "2026-12-14T17:32:39.563579+00:00",
+      "changes": [
+        "Added a Sweep tab that visits a grid of points one by one and waits at each point for the travel time plus an extra wait set by the user",
+        "The sweep shows its points in a 3D view and a step list, with a summary of the box size, the number of points and the estimated total time",
+        "Added Play, Pause, Resume and Stop controls for the sweep, with a progress bar that shows the points reached and the time left",
+        "The Manual tab and its movement keys are locked while a sweep runs",
+        "Added a Position box that shows the last commanded position of each axis, or a dash while it is unknown",
+        "Moved the movement controls into a Manual tab next to the Sweep tab, with device selection, communication, custom messages and the position in a fixed column on the left",
+        "Port selectors now show full port names, and the left column fits its widest control",
+        "Added help manuals for the sweep and the position",
+        "The first launch after this update takes longer while it downloads the new packages",
+        "[c] Added matplotlib and numpy as dependencies for the sweep 3D view",
+        "[c] Plan sweeps in a GUI-independent src/core/sweep module with SweepGrid and SweepPlan",
+        "[c] Track the last commanded position in the G-code controller and notify subscribers when it changes",
+        "[c] Define every color as a theme-aware QColor class attribute in the colors module",
+        "[c] Fold HelpWidget into TitledWidget, which takes a title or a help manual id",
+        "[c] Moved spin box creation and movement limits into a common utility module",
+        "[c] Share the badge drawing between the status and progress badges"
+      ]
     }
   ]
 }
