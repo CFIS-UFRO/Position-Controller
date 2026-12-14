@@ -553,7 +553,8 @@ class SweepControl(QWidget):
         self._settings_form.setEnabled(not state.is_active)
         if state is SweepState.FINISHED:
             self._show_step(self._runner.step_count)  # Every point visited, none current
-        self._update_progress()
+        else:
+            self._update_progress()
         self._update_buttons()
         self.running_changed.emit(state.is_active)
 
