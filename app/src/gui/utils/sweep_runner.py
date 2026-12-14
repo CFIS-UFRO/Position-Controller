@@ -82,6 +82,13 @@ class SweepRunner(QObject):
         self._set_state(SweepState.RUNNING)
         self._next_step()
 
+    def reset(self) -> None:
+        """Return to idle after a finished or stopped sweep, so no step counts as reached."""
+        if self._state not in (SweepState.FINISHED, SweepState.STOPPED):
+            return
+        self._step_index = -1
+        self._set_state(SweepState.IDLE)
+
     @Slot()
     def pause(self) -> None:
         """Hold back the next movement and keep the rest of the current wait."""

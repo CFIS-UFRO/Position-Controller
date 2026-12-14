@@ -273,7 +273,6 @@ class SweepControl(QWidget):
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
         self._plan: SweepPlan | None = None  # None when the settings cannot be swept
-        self._showing_run = False  # Whether the progress shows the last run or the new plan
         self._runner = SweepRunner(gcode_controller, self)
         self._runner.step_started.connect(self._show_step)
         self._runner.state_changed.connect(self._handle_state_changed)
@@ -481,7 +480,7 @@ class SweepControl(QWidget):
         steps = self._plan.steps if self._plan is not None else ()
         self._view.set_points([step.target for step in steps])
         self._step_model.set_steps(steps)
-        self._showing_run = False  # The list and the view start over, so the progress does too
+        self._runner.reset()  # The list and the view start over, so the progress does too
         self._update_progress()
         self._update_buttons()
 
@@ -529,7 +528,6 @@ class SweepControl(QWidget):
         self._replan()
         if self._plan is None:
             return
-        self._showing_run = True
         self._runner.start(self._plan)
 
     @Slot()
@@ -567,10 +565,10 @@ class SweepControl(QWidget):
         self._stop_button.setEnabled(is_active)
 
     def _update_progress(self) -> None:
-        state = self._runner.state if self._showing_run else SweepState.IDLE
+        state = self._runner.state
         point_count = len(self._plan.steps) if self._plan is not None else 0
         # The runner's index passes the last step once it finishes
-        reached = min(self._runner.step_index + 1, point_count) if self._showing_run else 0
+        reached = min(self._runner.step_index + 1, point_count)
         text = f"{reached:,} / {point_count:,}"
         if state.is_active:
             text += f"  ·  {format_duration(self._runner.remaining_time_s())} left"
