@@ -35,6 +35,11 @@
     "file": "pages/custom-message.html"
   },
   {
+    "id": "position",
+    "title": "Position",
+    "file": "pages/position.html"
+  },
+  {
     "id": "terminal",
     "title": "Terminal",
     "file": "pages/terminal.html"
