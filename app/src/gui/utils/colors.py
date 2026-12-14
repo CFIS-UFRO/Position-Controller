@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 # --------------------------------------------------------------------------------------------------
@@ -27,6 +28,35 @@ class AccentColor(StrEnum):
 
 # Text drawn on an accent-colored background
 ACCENT_TEXT_COLOR = "#ffffff"
+
+# --------------------------------------------------------------------------------------------------
+# Faint colors
+# --------------------------------------------------------------------------------------------------
+FAINT_TEXT_WEIGHT = 0.55  # Share of the text color in faint text on the window background
+FAINT_ACCENT_TEXT_ALPHA = 150  # Opacity of faint text on an accent-colored background
+ACCENT_DIVIDER_ALPHA = 110  # Opacity of dividers on an accent-colored background
+
+
+def get_faint_text_color(palette: QPalette) -> QColor:
+    """Return the text color mixed into the window background, for secondary text.
+
+    Mixing instead of using a fixed gray keeps it readable on light and dark themes.
+    """
+    text_rgb = palette.color(QPalette.ColorRole.WindowText).getRgb()[:3]
+    background_rgb = palette.color(QPalette.ColorRole.Window).getRgb()[:3]
+    return QColor(
+        *(
+            round(text * FAINT_TEXT_WEIGHT + background * (1 - FAINT_TEXT_WEIGHT))
+            for text, background in zip(text_rgb, background_rgb)
+        )
+    )
+
+
+def with_alpha(color: str, alpha: int) -> QColor:
+    """Return a color with the given opacity, from 0 (transparent) to 255 (opaque)."""
+    result = QColor(color)
+    result.setAlpha(alpha)
+    return result
 
 # --------------------------------------------------------------------------------------------------
 # Terminal colors
