@@ -93,14 +93,8 @@ class SweepView(QWidget):
         self._points._offsets3d = coordinates  # Matplotlib offers no public setter for 3D offsets
         self._route.set_data_3d(*coordinates)
         self._route.set_visible(len(self._positions) <= self.MAXIMUM_ROUTE_POINTS)
-        self._fit_axes()
+        self.reset_view()
         self.set_progress(-1)
-
-    @Slot()
-    def reset_view(self) -> None:
-        """Fit the points and restore the default angle and zoom."""
-        self._fit_axes()
-        self._canvas.draw_idle()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -125,7 +119,9 @@ class SweepView(QWidget):
         self._points.set_sizes(sizes)
         self._canvas.draw_idle()
 
-    def _fit_axes(self) -> None:
+    @Slot()
+    def reset_view(self) -> None:
+        """Fit the points and restore the default angle and zoom."""
         # Without points, frame the origin
         corners = self._positions if len(self._positions) else np.zeros((1, 3))
         minimum, maximum = corners.min(axis=0), corners.max(axis=0)
@@ -143,6 +139,7 @@ class SweepView(QWidget):
         self._zoom_factor = self.DEFAULT_ZOOM
         self._axes.set_box_aspect(self._aspect, zoom=self._zoom_factor)
         self._axes.view_init(elev=25, azim=-60)
+        self._canvas.draw_idle()
 
     def _zoom(self, event: MouseEvent) -> None:
         factor = self.ZOOM_STEP if event.button == "up" else 1 / self.ZOOM_STEP
