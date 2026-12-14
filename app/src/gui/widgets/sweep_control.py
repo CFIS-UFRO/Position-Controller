@@ -274,6 +274,7 @@ class SweepControl(QWidget):
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
         self._plan: SweepPlan | None = None  # None when the settings cannot be swept
+        self._planned_start_position: Point | None = None  # Where the plan's first move starts
         self._runner = SweepRunner(gcode_controller, self)
         self._runner.step_started.connect(self._show_step)
         self._runner.state_changed.connect(self._handle_state_changed)
@@ -317,6 +318,12 @@ class SweepControl(QWidget):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
+        # The devices may have moved while the tab was hidden, which changes the first step's time
+        if (
+            not self._runner.state.is_active
+            and self._gcode_controller.last_commanded_position != self._planned_start_position
+        ):
+            self._replan()
         if self._split_equally:
             self._split_equally = False
             half = self._view_and_steps.width() // 2
@@ -463,6 +470,7 @@ class SweepControl(QWidget):
     def _replan(self) -> None:
         """Build the points and steps from the settings and show them."""
         self._replan_timer.stop()
+        self._planned_start_position = self._gcode_controller.last_commanded_position
         grid = SweepGrid(
             start=tuple(selector.value() for selector in self._start_selectors),
             end=tuple(selector.value() for selector in self._end_selectors),
@@ -473,7 +481,7 @@ class SweepControl(QWidget):
                 grid,
                 self._speed_selector.value(),
                 self._extra_wait_selector.value(),
-                self._gcode_controller.last_commanded_position,
+                self._planned_start_position,
             )
         except ValueError as error:
             self._plan = None
