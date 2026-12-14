@@ -254,6 +254,7 @@ class SweepControl(QWidget):
     DEFAULT_END_MM = (10.0, 10.0, 0.0)
     DEFAULT_COUNTS = (3, 3, 1)
     REPLAN_DELAY_MS = 150
+    COUNTDOWN_INTERVAL_MS = 250  # How often the time left is refreshed while running
     _AXES = ("X", "Y", "Z")
     _PROGRESS_COLORS = {
         SweepState.IDLE: AccentColor.GREEN,
@@ -281,6 +282,10 @@ class SweepControl(QWidget):
         self._replan_timer.setSingleShot(True)
         self._replan_timer.setInterval(self.REPLAN_DELAY_MS)
         self._replan_timer.timeout.connect(self._replan)
+        # The time left counts down between steps too
+        self._countdown_timer = QTimer(self)
+        self._countdown_timer.setInterval(self.COUNTDOWN_INTERVAL_MS)
+        self._countdown_timer.timeout.connect(self._update_progress)
         # Settings above their summary, then the view and the steps, which take the spare width
         settings_column = QWidget()
         settings_layout = QVBoxLayout(settings_column)
@@ -551,6 +556,10 @@ class SweepControl(QWidget):
     def _handle_state_changed(self, state: SweepState) -> None:
         self._pause_button.setText("Resume" if state is SweepState.PAUSED else "Pause")
         self._settings_form.setEnabled(not state.is_active)
+        if state is SweepState.RUNNING:
+            self._countdown_timer.start()
+        else:
+            self._countdown_timer.stop()
         if state is SweepState.FINISHED:
             self._show_step(self._runner.step_count)  # Every point visited, none current
         else:
@@ -565,6 +574,7 @@ class SweepControl(QWidget):
         self._pause_button.setEnabled(is_active)
         self._stop_button.setEnabled(is_active)
 
+    @Slot()
     def _update_progress(self) -> None:
         state = self._runner.state
         point_count = len(self._plan.steps) if self._plan is not None else 0
