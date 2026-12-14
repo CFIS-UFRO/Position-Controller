@@ -6,7 +6,7 @@ from PySide6.QtCore import QObject, Qt, QTimer, Signal, Slot
 
 from src.core.gcode_controller import GCodeController, MovementMode
 from src.core.logging import logger
-from src.core.sweep import SweepStep, total_duration_s
+from src.core.sweep import SweepPlan, SweepStep
 
 # --------------------------------------------------------------------------------------------------
 # States
@@ -41,7 +41,7 @@ class SweepRunner(QObject):
     def __init__(self, gcode_controller: GCodeController, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._gcode_controller = gcode_controller
-        self._steps: list[SweepStep] = []
+        self._steps: tuple[SweepStep, ...] = ()
         self._speed_mm_s = 0.0
         self._step_index = -1
         self._paused_remaining_ms = 0
@@ -69,16 +69,16 @@ class SweepRunner(QObject):
     def remaining_time_s(self) -> float:
         """Return the estimated time left, including the rest of the current step."""
         later_steps = self._steps[self._step_index + 1 :]
-        return self._current_step_remaining_ms() / 1000 + total_duration_s(later_steps)
+        return self._current_step_remaining_ms() / 1000 + sum(step.wait_s for step in later_steps)
 
-    def start(self, steps: list[SweepStep], speed_mm_s: float) -> None:
+    def start(self, plan: SweepPlan) -> None:
         """Start a sweep from its first step."""
         if self._state.is_active:
             return
-        self._steps = steps
-        self._speed_mm_s = speed_mm_s
+        self._steps = plan.steps
+        self._speed_mm_s = plan.speed_mm_s
         self._step_index = -1
-        logger.info(f"Sweep started: {len(steps)} points at {speed_mm_s:g} mm/s")
+        logger.info(f"Sweep started: {len(plan.steps)} points at {plan.speed_mm_s:g} mm/s")
         self._set_state(SweepState.RUNNING)
         self._next_step()
 

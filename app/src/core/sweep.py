@@ -1,4 +1,4 @@
-"""Sweep grids: point generation in serpentine order and time-based step planning."""
+"""Sweep grids and their plans: points in serpentine order, each with a time to stay on it."""
 
 import math
 from dataclasses import dataclass
@@ -79,34 +79,51 @@ class SweepStep:
         """Return the whole time spent on this step."""
         return self.travel_s + self.extra_wait_s
 
-
-def plan_sweep(
-    points: tuple[Point, ...],
-    speed_mm_s: float,
-    extra_wait_s: float,
-    start_position: Point | None,
-) -> list[SweepStep]:
-    """Return one step per point, with travel estimated as straight-line distance over speed.
+# --------------------------------------------------------------------------------------------------
+# Plan
+# --------------------------------------------------------------------------------------------------
+class SweepPlan:
+    """Plan one step per grid point, with travel estimated as straight-line distance over speed.
 
     ``start_position`` is where the device is before the first move. When it is unknown, the first
     travel time is estimated from the origin.
     """
-    if not (math.isfinite(speed_mm_s) and speed_mm_s > 0):
-        raise ValueError("Sweep speed must be a positive number.")
-    if not (math.isfinite(extra_wait_s) and extra_wait_s >= 0):
-        raise ValueError("Extra wait must be zero or a positive number.")
-    previous_points = [start_position or (0.0, 0.0, 0.0), *points[:-1]]
-    return [
-        SweepStep(
-            target=point,
-            travel_s=math.dist(previous, point) / speed_mm_s,
-            extra_wait_s=extra_wait_s,
-            travel_from_origin=index == 0 and start_position is None,
+
+    def __init__(
+        self,
+        grid: SweepGrid,
+        speed_mm_s: float,
+        extra_wait_s: float,
+        start_position: Point | None,
+    ) -> None:
+        if not (math.isfinite(speed_mm_s) and speed_mm_s > 0):
+            raise ValueError("Sweep speed must be a positive number.")
+        if not (math.isfinite(extra_wait_s) and extra_wait_s >= 0):
+            raise ValueError("Extra wait must be zero or a positive number.")
+        points = grid.points
+        previous_points = [start_position or (0.0, 0.0, 0.0), *points[:-1]]
+        self.speed_mm_s = speed_mm_s
+        self.steps = tuple(
+            SweepStep(
+                target=point,
+                travel_s=math.dist(previous, point) / speed_mm_s,
+                extra_wait_s=extra_wait_s,
+                travel_from_origin=index == 0 and start_position is None,
+            )
+            for index, (previous, point) in enumerate(zip(previous_points, points))
         )
-        for index, (previous, point) in enumerate(zip(previous_points, points))
-    ]
 
+    @property
+    def total_s(self) -> float:
+        """Return the estimated time of the whole sweep."""
+        return sum(step.wait_s for step in self.steps)
 
-def total_duration_s(steps: list[SweepStep]) -> float:
-    """Return the estimated time of the whole sweep."""
-    return sum(step.wait_s for step in steps)
+    @property
+    def moving_s(self) -> float:
+        """Return the estimated time spent travelling between points."""
+        return sum(step.travel_s for step in self.steps)
+
+    @property
+    def waiting_s(self) -> float:
+        """Return the time spent in extra waits on the points."""
+        return sum(step.extra_wait_s for step in self.steps)

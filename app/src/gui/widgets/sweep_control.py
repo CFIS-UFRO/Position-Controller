@@ -45,13 +45,7 @@ from PySide6.QtWidgets import (
 
 from src.core.gcode_controller import GCodeController
 from src.core.serial_port_monitor import SerialPortMonitor
-from src.core.sweep import (
-    Point,
-    SweepGrid,
-    SweepStep,
-    plan_sweep,
-    total_duration_s,
-)
+from src.core.sweep import Point, SweepGrid, SweepPlan, SweepStep
 from src.gui.utils.colors import AccentColor, TextColor
 from src.gui.utils.spin_boxes import (
     create_coordinate_spin_box,
@@ -105,10 +99,10 @@ class _SweepStepModel(QAbstractListModel):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._steps: list[SweepStep] = []
+        self._steps: tuple[SweepStep, ...] = ()
         self.current_step = -1
 
-    def set_steps(self, steps: list[SweepStep]) -> None:
+    def set_steps(self, steps: tuple[SweepStep, ...]) -> None:
         """Replace the steps and clear the progress."""
         self.beginResetModel()
         self._steps = steps
@@ -301,7 +295,7 @@ class SweepControl(QWidget):
         super().__init__(parent)
         self._gcode_controller = gcode_controller
         self._serial_port_monitor = serial_port_monitor
-        self._steps: list[SweepStep] = []
+        self._plan: SweepPlan | None = None  # None when the settings cannot be swept
         self._showing_run = False  # Whether the progress shows the last run or the new plan
         self._runner = SweepRunner(gcode_controller, self)
         self._runner.step_started.connect(self._show_step)
@@ -494,21 +488,22 @@ class SweepControl(QWidget):
             counts=tuple(selector.value() for selector in self._count_selectors),
         )
         try:
-            self._steps = plan_sweep(
-                grid.points,
+            self._plan = SweepPlan(
+                grid,
                 self._speed_selector.value(),
                 self._extra_wait_selector.value(),
                 self._gcode_controller.last_commanded_position,
             )
         except ValueError as error:
-            self._steps = []
+            self._plan = None
             self._summary_error.setText(str(error))
         else:
             self._summary_error.clear()
-        self._summary_error.setVisible(not self._steps)
+        self._summary_error.setVisible(self._plan is None)
         self._update_summary(grid)
-        self._view.set_points([step.target for step in self._steps])
-        self._step_model.set_steps(self._steps)
+        steps = self._plan.steps if self._plan is not None else ()
+        self._view.set_points([step.target for step in steps])
+        self._step_model.set_steps(steps)
         self._showing_run = False  # The list and the view start over, so the progress does too
         self._update_progress()
         self._update_buttons()
@@ -540,13 +535,11 @@ class SweepControl(QWidget):
         self._summary_values["Total points"].setText(
             f"<b>{math.prod(grid.counts):,}</b>{gap}{faint('(')}{counts}{faint(')')}"
         )
-        if self._steps:
-            moving_s = sum(step.travel_s for step in self._steps)
-            waiting_s = sum(step.extra_wait_s for step in self._steps)
+        if self._plan is not None:
             time_text = (
-                f"<b>{format_duration(total_duration_s(self._steps))}</b>{gap}"
-                f"{faint('moving')}&nbsp;{format_duration(moving_s)}{gap}"
-                f"{faint('waiting')}&nbsp;{format_duration(waiting_s)}"
+                f"<b>{format_duration(self._plan.total_s)}</b>{gap}"
+                f"{faint('moving')}&nbsp;{format_duration(self._plan.moving_s)}{gap}"
+                f"{faint('waiting')}&nbsp;{format_duration(self._plan.waiting_s)}"
             )
         else:
             time_text = "—"
@@ -557,8 +550,10 @@ class SweepControl(QWidget):
     def _play(self) -> None:
         # Plan again so the first move starts from the latest commanded position
         self._replan()
+        if self._plan is None:
+            return
         self._showing_run = True
-        self._runner.start(self._steps, self._speed_selector.value())
+        self._runner.start(self._plan)
 
     @Slot()
     def _toggle_pause(self) -> None:
@@ -590,13 +585,13 @@ class SweepControl(QWidget):
     def _update_buttons(self) -> None:
         is_active = self._runner.state.is_active
         has_connection = bool(self._serial_port_monitor.connected_device_ports)
-        self._play_button.setEnabled(has_connection and bool(self._steps) and not is_active)
+        self._play_button.setEnabled(has_connection and self._plan is not None and not is_active)
         self._pause_button.setEnabled(is_active)
         self._stop_button.setEnabled(is_active)
 
     def _update_progress(self) -> None:
         state = self._runner.state if self._showing_run else SweepState.IDLE
-        point_count = len(self._steps)
+        point_count = len(self._plan.steps) if self._plan is not None else 0
         # The runner's index passes the last step once it finishes
         reached = min(self._runner.step_index + 1, point_count) if self._showing_run else 0
         text = f"{reached:,} / {point_count:,}"
